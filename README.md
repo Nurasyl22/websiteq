@@ -1,7 +1,16 @@
 # 🌐 Шешендік сөз
 <div align="center">
-<img src="https://img.shields.io/static/v1?label=%F0%9F%8C%9F&message=Шешендік сөз&style=style=flat&color=8A2BE2" alt="Star Badge"/>
+<img src="https://img.shields.io/static/v1?label=%F0%9F%8C%9F&message=ZXIKODEV%20&style=style=flat&color=8A2BE2" alt="Star Badge"/>
 
+###
+
+<div data-importer="techs" align="center">
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" height="30" alt="javascript logo"  />
+  <img width="12" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" height="30" alt="html5 logo"  />
+  <img width="12" />
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg" height="30" alt="css3 logo"  />
+</div>
 
 **Шешендік сөз** — қазақ халқының шешендік өнерін, сөз мәдениетін және пікірталас қабілетін дамытуға арналған білім беру платформасы.
 
@@ -31,12 +40,3 @@
 ---
 © 2026 Шешендік сөз. Барлық құқықтар қорғалған.
 
-###
-
-<div data-importer="techs" align="left">
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" height="30" alt="javascript logo"  />
-  <img width="12" />
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" height="30" alt="html5 logo"  />
-  <img width="12" />
-  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg" height="30" alt="css3 logo"  />
-</div>
