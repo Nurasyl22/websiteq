@@ -1,4 +1,7 @@
 # 🌐 Шешендік сөз
+<div align="center">
+<img src="https://img.shields.io/static/v1?label=%F0%9F%8C%9F&message=Шешендік сөз&style=style=flat&color=8A2BE2" alt="Star Badge"/>
+
 
 **Шешендік сөз** — қазақ халқының шешендік өнерін, сөз мәдениетін және пікірталас қабілетін дамытуға арналған білім беру платформасы.
 
