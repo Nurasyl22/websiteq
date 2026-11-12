@@ -38,6 +38,7 @@ const ADMIN_EMAILS = new Set((env.ADMIN_EMAILS || '').split(',').map(email => em
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID || undefined);
 const gameQuestions = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-questions.json'), 'utf8'));
 const gameAnswers = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-answers.json'), 'utf8'));
+const wordGames = JSON.parse(await readFile(path.join(CONTENT_DIR, 'word-games.json'), 'utf8'));
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon' };
 const loginAttempts = new Map();
 let userDb = { users: {} };
@@ -168,7 +169,7 @@ function upgradeTodaysQuizRewards(progress, today) {
   for (const item of [...oldResults].reverse()) {
     const previousXp = Math.max(0, Number(item.xp) || 0);
     const expectedXp = Math.max(0, Number(item.score) || 0) * 5;
-    const earned = Math.max(0, expectedXp - previousXp);
+    const earned = Math.min(Math.max(0, expectedXp - previousXp), Math.max(0, 150 - progress.dailyXp));
     item.xp = previousXp + earned;
     item.xpRule = 'correct-answer-5';
     progress.xp += earned;
@@ -286,7 +287,7 @@ const server = createServer(async (req, res) => {
       const legacyInHistory = (user.progress?.completed || []).some(item => item.kind === 'quiz' && item.id === `quiz:${today}`);
       const legacyCompleted = Boolean(user.progress?.done?.[`quiz:${today}`]) && !legacyInHistory;
       const attemptsUsed = completedToday + Number(legacyCompleted);
-      if (attemptsUsed >= 2) return json(res, 409, { message: 'Бүгінгі екі квизді де орындадыңыз. Ертең қайта ойнаңыз.' });
+      if (attemptsUsed >= 1) return json(res, 409, { message: 'Бүгінгі квизді орындадыңыз. Ертең қайта ойнаңыз.' });
       const nextAttempt = attemptsUsed + 1;
       let challenge = user.activeQuiz;
       if (!challenge || challenge.date !== today || challenge.attempt !== nextAttempt || challenge.expiresAt <= Date.now()) {
@@ -365,7 +366,7 @@ const server = createServer(async (req, res) => {
       if (progress.lastActiveDate !== today) progress.streak = progress.lastActiveDate === yesterday ? (progress.streak || 0) + 1 : 1;
       progress.lastActiveDate = today;
       const scoreReward = kind === 'daily' ? 8 : score * 5;
-      const earned = scoreReward;
+      const earned = Math.min(scoreReward, Math.max(0, 150 - progress.dailyXp));
       const xp = earned;
       progress.xp = (progress.xp || 0) + xp;
       progress.dailyXp += xp;
@@ -380,6 +381,39 @@ const server = createServer(async (req, res) => {
       progress.completed = progress.completed.slice(0, 200);
       await saveUsers();
       return json(res, 201, { saved: true, progress });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/auth/word-games') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Ойын бастау үшін жүйеге кіріңіз.' });
+      const type = url.searchParams.get('type');
+      if (!['author', 'continuation'].includes(type)) return json(res, 400, { message: 'Ойын түрі жарамсыз.' });
+      const today = todayInKazakhstan();
+      user.progress ||= blankProgress();
+      if (user.progress.done?.[type + ':' + today]) return json(res, 409, { message: 'Бұл ойынды бүгін орындадыңыз. Ертең қайта ойнаңыз.' });
+      let challenge = user.activeWordGames?.[type];
+      if (!challenge || challenge.date !== today || challenge.expiresAt <= Date.now()) {
+        const pool = [...wordGames].sort(() => Math.random() - 0.5).slice(0, 10);
+        challenge = { date: today, expiresAt: Date.now() + 30 * 60 * 1000, ids: pool.map(item => item.id) };
+        user.activeWordGames ||= {}; user.activeWordGames[type] = challenge; await saveUsers();
+      }
+      const byId = new Map(wordGames.map(item => [item.id, item]));
+      const questions = challenge.ids.map(id => { const item = byId.get(id); const correct = type === 'author' ? item.author : item.end; const options = type === 'author' ? item.optionsAuthor : item.optionsEnd; return { id: item.id, prompt: type === 'author' ? '«' + item.quote + '» сөзінің авторын тап.' : '«' + item.start + ' …» сөйлемін жалғастыр.', options: [...options].sort(() => Math.random() - 0.5), correct }; });
+      return json(res, 200, { questions: questions.map(({ correct, ...q }) => q) });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/auth/word-games') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Нәтиже сақтау үшін жүйеге кіріңіз.' });
+      const body = await readBody(req), type = String(body.type || '');
+      if (!['author', 'continuation'].includes(type) || !Array.isArray(body.answers)) return json(res, 400, { message: 'Ойын нәтижесі жарамсыз.' });
+      const today = todayInKazakhstan(); user.progress ||= blankProgress(); const progress = user.progress; progress.done ||= {}; progress.completed ||= [];
+      const eventId = type + ':' + today; if (progress.done[eventId]) return json(res, 409, { message: 'Бұл ойынды бүгін орындадыңыз.' });
+      const challenge = user.activeWordGames?.[type]; if (!challenge || challenge.date !== today || challenge.expiresAt <= Date.now() || body.answers.length !== challenge.ids.length) return json(res, 409, { message: 'Ойынның уақыты аяқталды. Қайта жүктеңіз.' });
+      const answers = new Map(); for (const item of body.answers) { if (!item || typeof item.id !== 'string' || typeof item.value !== 'string' || answers.has(item.id)) return json(res, 400, { message: 'Жауаптар жарамсыз.' }); answers.set(item.id, item.value); }
+      if (challenge.ids.some(id => !answers.has(id))) return json(res, 400, { message: 'Барлық сұраққа жауап беріңіз.' });
+      const bank = new Map(wordGames.map(item => [item.id, item])); const score = challenge.ids.reduce((total, id) => { const item = bank.get(id); return total + Number(answers.get(id) === (type === 'author' ? item.author : item.end)); }, 0);
+      if (progress.dailyXpDate !== today) { progress.dailyXpDate = today; progress.dailyXp = 0; } progress.dailyXp = Number(progress.dailyXp) || 0;
+      const yesterdayDate = new Date(`${today}T00:00:00.000Z`); yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1); const yesterday = yesterdayDate.toISOString().slice(0, 10); if (progress.lastActiveDate !== today) progress.streak = progress.lastActiveDate === yesterday ? (progress.streak || 0) + 1 : 1; progress.lastActiveDate = today;
+      const xp = Math.min(score * 5, Math.max(0, 150 - progress.dailyXp)); progress.xp = (Number(progress.xp) || 0) + xp; progress.dailyXp += xp; progress.done[eventId] = today; progress.completed.unshift({ id: eventId, kind: type, title: type === 'author' ? 'Сөз авторын тап' : 'Сөйлемді жалғастыр', date: today, score, xp }); progress.completed = progress.completed.slice(0, 200); delete user.activeWordGames[type]; await saveUsers(); return json(res, 201, { saved: true, progress, score, xp });
     }
     if (req.method === 'POST' && url.pathname === '/api/auth/google') {
       const body = await readBody(req);
@@ -441,3 +475,4 @@ server.listen(PORT, HOST, () => {
   if (!GOOGLE_CLIENT_ID) console.log('Google кіруі бапталмаған: backend/.env ішіне GOOGLE_CLIENT_ID енгізіңіз.');
   if (COOKIE_SECRET.length < 32) console.warn('COOKIE_SECRET кемінде 32 таңба болуы керек; кіру сессиясы жұмыс істемейді.');
 });
+

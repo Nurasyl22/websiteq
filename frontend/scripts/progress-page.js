@@ -41,6 +41,8 @@
     document.querySelector('#rankIcon').textContent = rank.icon;
     document.querySelector('#rankName').textContent = rank.name;
     document.querySelector('#totalXp').textContent = xp;
+    const today = window.sheshenProgress.today();
+    document.querySelector('#dailyXpCount').textContent = `Бүгін: ${progress.dailyXpDate === today ? (progress.dailyXp || 0) : 0} / 150 XP`;
     document.querySelector('#rankLevelLabel').textContent = `${rank.level}-деңгей`;
     document.querySelector('#rankPercent').textContent = `${rank.progress}%`;
     document.querySelector('#rankProgress').style.width = `${rank.progress}%`;
