@@ -38,23 +38,63 @@ function showS(){if(!$('srch')||!$('flt')||!$('sayings'))return;const q=$('srch'
 $('sayings').innerHTML=r.length?r.map(s=>`<div class="box"><p class="q">«${s[1]}»</p><button class="speak-word" type="button" data-speak="${s[1]}" aria-label="Сөзді дауыстап оқу">🔊 Тыңдау</button><p class="ctx"><b>${P[s[0]][0]}</b><br>${s[2]}</p><button class="save-word" type="button" data-save-word="${s[1]}" data-save-author="${P[s[0]][0]}" aria-label="Сөзді сақтап қою">♡ Сақтау</button></div>`).join(''):'<p>Ештеңе табылмады. Басқа сөз жазып көріңіз.</p>'}
 if($('srch')&&$('flt')){$('srch').oninput=$('flt').onchange=showS;if($('themeFilter'))$('themeFilter').onchange=showS;showS();}
 
-const G=['Кім айтты?','Тұлғаны тап','Сөзді сәйкестендір'];let gi=0,qs=[],n=0,sc=0,done=false;
-if($('tabs')) $('tabs').innerHTML=G.map((g,i)=>`<button class="btn" onclick="start(${i})">${g}</button>`).join('');
-const opts=c=>sh([c,...sh(P.map((_,i)=>i).filter(i=>i!=c)).slice(0,3)]);
-function start(i){if(!$('game'))return;gi=i;n=0;sc=0;[...$('tabs').children].forEach((b,j)=>b.classList.toggle('on',j==i));
-if(i==0)qs=sh(S).map(s=>({t:`«${s[1]}»`,c:s[2],a:s[0],o:opts(s[0])}));
-if(i==1)qs=sh(P.map((_,k)=>k)).map(k=>({t:`Заманы: ${P[k][1]}. Өңірі: ${P[k][2]}. Өнері: ${P[k][3]}.`,c:'Бұл кімнің сипаттамасы?',a:k,o:opts(k)}));
-if(i==2){qs=null;match()}else ask()}
-function ask(){if(n>=10)return fin();const q=qs[n];$('game').innerHTML=`<p class="ctx">Сұрақ ${n+1} / 10. Ұпай: ${sc}</p><p class="q">${q.t}</p><p class="ctx">${q.c}</p>`+q.o.map(o=>`<button class="opt" data-o="${o}">${P[o][0]}</button>`).join('')+'<p class="fb" id="fb"></p>';
-document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=+b.dataset.o,ok=o==q.a;document.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.o==q.a)x.classList.add('ok')});if(!ok){b.classList.add('no');sfx('bad')}else{sc++;sfx('ok')}
-$('fb').innerHTML=(ok?'Дұрыс! ':'Қате. ')+`<b>${P[q.a][0]}</b>: ${P[q.a][4]} <br><button class="btn" id="nx">Әрі қарай</button>`;$('nx').onclick=()=>{n++;ask()}})}
-let L,R,selL,fixed,wrong;
-function match(){const pick=sh(S).slice(0,5);L=pick;R=sh(pick.map(s=>s[0]));selL=null;fixed=0;wrong=0;sc=0;draw()}
-function draw(){const m=window.mt||(window.mt={});$('game').innerHTML=`<p class="ctx">Сөзді таңдап, оның иесін көрсетіңіз. Дұрыс жұп: ${fixed} / 5</p><div class="two"><div>`+L.map((s,i)=>`<button class="opt ${m['l'+i]?'ok':''} ${selL===i?'sel':''}" ${m['l'+i]?'disabled':''} onclick="pl(${i})">«${s[1]}»</button>`).join('')+'</div><div>'+R.map((r,i)=>`<button class="opt ${m['r'+i]?'ok':''}" ${m['r'+i]?'disabled':''} onclick="pr(${i})">${P[r][0]}</button>`).join('')+'</div></div><p class="fb" id="fb"></p>'}
-function pl(i){sfx('tap');selL=i;draw()}
-function pr(i){if(selL===null){$('fb').textContent='Алдымен сол жақтан сөзді таңдаңыз.';return}
-const m=window.mt;if(L[selL][0]==R[i]){sfx('ok');m['l'+selL]=m['r'+i]=1;fixed++;sc+=2;selL=null;if(fixed==5){window.mt={};return fin()}draw()}else{sfx('bad');wrong++;draw();$('fb').textContent='Қате жұп. Қайта көріңіз.'}}
-function fin(){sfx('win');window.mt={};const g=sc>=9?'Шешен':sc>=6?'Би':'Шәкірт';try{const old=JSON.parse(localStorage.getItem('sheshenLearning')||'{"runs":0,"best":0}');localStorage.setItem('sheshenLearning',JSON.stringify({runs:old.runs+1,best:Math.max(old.best,sc),last:sc,xp:(old.xp||0)+sc,level:((old.xp||0)+sc)>=80?'Шешен':((old.xp||0)+sc)>=30?'Би':'Шәкірт'}))}catch(e){}$('game').innerHTML=`<div class="res"><p class="big">${sc} / 10</p><h3>Деңгейіңіз: ${g}</h3><p>${g=='Шешен'?'Керемет! Шешендік өнерді жақсы білесіз.':g=='Би'?'Жақсы нәтиже! Тұлғалар бөлімін қайта оқып көріңіз.':'Жалғастырыңыз! Тұлғалар бөлімін оқып, қайта ойнаңыз.'}</p><button class="btn" onclick="start(${gi})">Қайта бастау</button></div>`}
+let qs=[],n=0,answers=new Map(),quizEventId='',quizAttempt=0;
+if($('tabs')) $('tabs').innerHTML='<button class="btn on" type="button">Кім айтты?</button>';
+async function start(skipSavedResult=false){
+  if(!$('game'))return;
+  n=0;answers=new Map();quizEventId='';quizAttempt=0;
+  $('game').textContent='Сұрақтар жүктелуде…';
+  if(!skipSavedResult){
+    try{
+      const saved=await window.sheshenProgress.load();
+      const today=window.sheshenProgress.today();
+      const previous=(saved.completed||[]).filter(item=>item.kind==='quiz'&&item.date===today).sort((a,b)=>Number(b.id.split(':').at(-1)||1)-Number(a.id.split(':').at(-1)||1))[0];
+      if(previous){const match=previous.id.match(/:(\d+)$/);showQuizResult(saved,previous,Number(match?.[1]||1));return}
+    }catch{}
+  }
+  try{
+    const response=await fetch('/api/auth/game-questions',{credentials:'same-origin',cache:'no-store'});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.message||'Сұрақтарды жүктеу мүмкін болмады.');
+    qs=result.questions;quizAttempt=result.attempt;quizEventId=`quiz:${window.sheshenProgress.today()}:${quizAttempt}`;ask();
+  }catch(error){$('game').innerHTML=`<p class="fb">${error.message}</p><a class="btn" href="index.html">← Артқа</a>`}
+}
+function ask(){if(n>=qs.length)return fin();const q=qs[n],percentage=Math.round(answers.size/qs.length*100);$('game').innerHTML=`<div class="quiz-controls">${n>0?'<button class="btn quiz-back" id="previousQuestion" type="button">← Артқа</button>':'<span></span>'}<span class="ctx">Сұрақ ${n+1} / ${qs.length}</span></div><div class="quiz-progress-wrap"><div class="quiz-progress-copy"><span>Орындалғаны · дұрыс жауапқа 5 XP</span><strong><span id="answeredCount">${answers.size}</span> / ${qs.length}</strong></div><div class="quiz-progress-track" role="progressbar" aria-label="Орындалған сұрақтар" aria-valuemin="0" aria-valuemax="${qs.length}" aria-valuenow="${answers.size}"><span id="quizProgressFill" style="width:${percentage}%"></span></div></div><p class="q">${q.prompt}</p><p class="ctx">${q.context}</p>`+q.options.map(option=>`<button class="opt ${answers.get(q.id)===option.id?'sel':''}" type="button" data-answer="${option.id}">${option.label}</button>`).join('')+'<p class="fb" id="fb"></p><button class="btn quiz-next" id="nextQuestion" type="button" disabled>'+ (n+1===qs.length?'Нәтижені көру':'Әрі қарай') +'</button>';
+if(n>0)$('previousQuestion').onclick=()=>{n--;ask()};
+if(answers.has(q.id))$('nextQuestion').disabled=false;
+document.querySelectorAll('[data-answer]').forEach(button=>button.onclick=()=>{answers.set(q.id,button.dataset.answer);document.querySelectorAll('[data-answer]').forEach(option=>option.classList.toggle('sel',option===button));$('answeredCount').textContent=answers.size;const fill=$('quizProgressFill');fill.style.width=`${Math.round(answers.size/qs.length*100)}%`;fill.parentElement.setAttribute('aria-valuenow',answers.size);$('nextQuestion').disabled=false;$('fb').textContent='Жауап белгіленді. Қаласаңыз, артқа қайтып өзгерте аласыз.';sfx('tap')});
+$('nextQuestion').onclick=()=>{if(!answers.has(q.id))return;if(n+1===qs.length)fin();else{n++;ask()}}}
+async function fin() {
+  sfx('win');
+  $('game').innerHTML='<p class="ctx">Нәтиже тексеріліп жатыр…</p>';
+  const submittedAnswers=[...answers].map(([questionId,answerId])=>({questionId,answerId}));
+  let progress=await window.sheshenProgress?.record('quiz','Негізгі шешендік ойыны',0,quizEventId,submittedAnswers);
+  let result=progress?.completed?.find(item=>item.id===quizEventId);
+  if(!progress||!result){
+    try{
+      const saved=await window.sheshenProgress.load();
+      const stored=saved.completed?.find(item=>item.id===quizEventId);
+      if(stored){progress=saved;result=stored}
+    }catch{}
+  }
+  if(!progress||!result){
+    $('game').innerHTML='<div class="res"><h2>Нәтиже сақталмады</h2><p id="quizSaveError"></p><a class="btn" href="index.html">← Артқа</a></div>';
+    $('quizSaveError').textContent=window.sheshenProgress?.lastRecordError||'Серверден нәтиже табылмады. Интернетті тексеріп, қайта көріңіз.';
+    return;
+  }
+  showQuizResult(progress,result,quizAttempt);
+}
+function showQuizResult(progress,result,attempt){
+  quizAttempt=attempt;
+  const score=Number.isInteger(result.score)?result.score:0;
+  const xp=Number.isFinite(result.xp)?result.xp:0;
+  const rank=window.sheshenProgress.rankFor(progress.xp||0);
+  const percentage=score*10;
+  const possibleXp=score*5;
+  const rewardText=`${score} дұрыс жауап × 5 XP = ${xp} XP.`;
+  $('game').innerHTML=`<div class="res"><h2>Квиз нәтижесі</h2><p class="big">${score} / 10 дұрыс жауап</p><div class="quiz-progress-wrap"><div class="quiz-progress-copy"><span>Дұрыс жауап</span><strong>${percentage}%</strong></div><div class="quiz-progress-track" role="progressbar" aria-label="Квиз нәтижесі" aria-valuemin="0" aria-valuemax="10" aria-valuenow="${score}"><span style="width:${percentage}%"></span></div></div><h3>Дәрежеңіз: ${rank.name}</h3><p>${rewardText}</p>${attempt<2?'<button class="btn" type="button" id="secondQuiz">Екінші квизді бастау</button> ':''}<a class="btn" href="index.html">← Артқа қайту</a></div>`;
+  if(attempt<2)$('secondQuiz').onclick=()=>start(true);
+}
 function av(i){const h=[28,210,150,265,350,40,190,300,100,230][i%10],c=`hsl(${h} 45% 36%)`,d=`hsl(${h} 50% 20%)`;return `<svg class="av" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="18" fill="${c}"/><path d="M10 100c2-24 20-32 40-32s38 8 40 32z" fill="#ecd9a4"/><path d="M38 68l12 14 12-14" fill="none" stroke="${d}" stroke-width="3"/><circle cx="50" cy="44" r="16" fill="#e9c9a0"/><path d="M34 42c0-22 32-22 32 0-9-6-23-6-32 0z" fill="${d}" stroke="#e0b552" stroke-width="2"/><path d="M37 50c3 15 23 15 26 0-4 7-22 7-26 0z" fill="#d8d8d8"/><text x="84" y="20" font-size="15" text-anchor="middle">${(['🗣️','🪕','🪕','🪕','🪕','⚖️','⚖️','⚖️','🛡️','⚖️'][i]||'✦')}</text></svg>`}
 let AC,snd=true,lh=0;
 function tone(f,t,d,ty,v){AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;o.type=ty||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v||.12,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+d+.02)}

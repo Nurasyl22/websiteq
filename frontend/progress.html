@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Оқу үлгерімі — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+  <script>(async()=>{try{const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const s=await r.json();if(!r.ok||!s.authenticated)throw 0}catch{location.replace('login.html')}})()</script>
+</head>
+<body>
+  <nav>
+    <a class="logo" href="index.html">📜 Шешен сөз</a>
+    <div id="lk"><a href="index.html">Басты бет</a></div>
+    <a class="progress-nav-button is-current" href="progress.html" aria-current="page">📈 Үлгерім</a>
+    <a class="profile-nav-button" href="/profile.html" aria-label="Профиль">👤 Профиль</a>
+    <button id="bg" aria-label="Мәзір">☰</button>
+  </nav>
+  <div class="orn"></div>
+  <main class="progress-page">
+    <header class="progress-hero">
+      <span class="progress-hero-icon" aria-hidden="true">✦</span>
+      <span class="login-kicker">ОҚУ ЖОЛЫ</span>
+      <h1>Менің үлгерімім</h1>
+      <p>Әр тапсырма — шешендікке жасаған бір қадамың.</p>
+    </header>
+
+    <section class="progress-rank-card progress-rank-trigger" id="openRanks" role="button" tabindex="0" aria-haspopup="dialog" aria-controls="rankDialog" aria-label="Дәрежелер тізімін ашу">
+      <div class="progress-rank-top">
+        <div class="rank-identity">
+          <span class="rank-feature-icon" id="rankIcon" aria-hidden="true">🌱</span>
+          <div class="rank-feature-copy"><span class="progress-eyebrow">ҚАЗІРГІ ДӘРЕЖЕҢ</span><h2 id="rankName">Шәкірт</h2><small id="rankLevelLabel">1-деңгей</small></div>
+        </div>
+        <div class="rank-xp"><strong id="totalXp">0</strong><small>ЖИНАЛҒАН XP</small></div>
+      </div>
+      <div class="rank-progress-meta"><span>Келесі дәрежеге ілгерілеу</span><b id="rankPercent">0%</b></div>
+      <div class="rank-track" role="progressbar" aria-label="Келесі дәрежеге ілгерілеу" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="rankProgress"></span></div>
+      <p id="rankNextText">Келесі дәрежеге жол басталды.</p>
+    </section>
+
+    <section class="progress-stat-grid" aria-label="Оқу көрсеткіштері">
+      <article class="progress-stat-card streak-stat"><span class="progress-stat-icon">🔥</span><strong id="streakCount">0</strong><span>күн қатарынан</span><small id="streakCaption">Бүгін бір тапсырма орында</small></article>
+      <button class="progress-stat-card progress-stat-button" id="openCompleted" type="button" aria-haspopup="dialog" aria-controls="completedDialog" aria-label="Соңғы орындалған тапсырмаларды көру"><span class="progress-stat-icon">✅</span><strong id="completedCount">0</strong><span>орындалған тапсырма</span><small><span id="historyCount">0</span> тапсырма · соңғы бесеуін көру</small></button>
+      <article class="progress-stat-card"><span class="progress-stat-icon">🎮</span><strong id="gameCount">0</strong><span>аяқталған ойын</span><small>үздік нәтиже: <b id="bestScore">0</b>/10</small></article>
+    </section>
+
+  </main>
+  <dialog class="completed-dialog" id="completedDialog" aria-labelledby="completedDialogTitle">
+    <div class="completed-dialog-shell">
+      <header class="completed-dialog-header">
+        <div><span class="progress-eyebrow">САҚТАЛҒАН ТАРИХ</span><h2 id="completedDialogTitle">Орындалған тапсырмалар</h2><p>Соңғы бес тапсырмаң және жинаған ұпайларың.</p></div>
+        <button class="completed-dialog-close" id="closeCompleted" type="button" aria-label="Терезені жабу">×</button>
+      </header>
+      <p class="progress-panel-note">Барлығы <strong id="dialogHistoryCount">0</strong> тапсырма сақталған · ең соңғы бесеуі көрсетіледі.</p>
+      <div id="completedList" class="completed-list"><p class="progress-loading">Тарих жүктеліп жатыр…</p></div>
+    </div>
+  </dialog>
+  <dialog class="completed-dialog rank-dialog" id="rankDialog" aria-labelledby="rankDialogTitle">
+    <div class="completed-dialog-shell">
+      <header class="completed-dialog-header">
+        <div><span class="progress-eyebrow">СЕНІҢ ӨСУ ЖОЛЫҢ</span><h2 id="rankDialogTitle">Дәреже жүйесі</h2><p>Әр деңгейге қажет XP мен ілгерілеу жолы.</p></div>
+        <button class="completed-dialog-close" id="closeRanks" type="button" aria-label="Терезені жабу">×</button>
+      </header>
+        <div class="rank-overview"><div><span class="progress-eyebrow">ҚАЗІРГІ ДӘРЕЖЕҢ</span><strong id="rankModalCurrent">🌱 Шәкірт</strong></div><div class="rank-overview-xp"><b id="rankModalXp">0</b><span>жалпы XP</span></div></div>
+        <p class="progress-panel-note">Көрсетілген XP — осы дәрежеге жетуге қажет жалпы ұпай.</p>
+        <div id="rankList" class="rank-list"></div>
+        <p class="rank-growth-note"><span>↗</span> Әр келесі дәрежеге қажет ұпай біртіндеп көбейеді. Жоғары деңгейлерге жету үшін көбірек еңбектенесің.</p>
+    </div>
+  </dialog>
+  <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
+  <script>document.getElementById('bg')?.addEventListener('click',()=>document.getElementById('lk')?.classList.toggle('open'));</script>
+  <script src="scripts/progress.js" defer></script>
+  <script src="scripts/progress-page.js" defer></script>
+</body>
+</html>

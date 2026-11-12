@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Менің профилім — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+  <script>(async()=>{try{const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const s=await r.json();if(!r.ok||!s.authenticated)throw 0}catch{location.replace('login.html')}})()</script>
+</head>
+<body>
+  <nav>
+    <a class="logo" href="index.html">📜 Шешен сөз</a>
+    <div id="lk"><a href="index.html">Басты бет</a></div>
+    <a class="progress-nav-button" href="/progress.html">📈 Үлгерім</a><a class="profile-nav-button is-current" href="profile.html" aria-current="page">👤 Профилім</a>
+    <button id="bg" aria-label="Мәзір">☰</button>
+  </nav>
+  <div class="orn"></div>
+  <main class="account-profile-page">
+    <section class="account-profile-card">
+      <header class="account-profile-header">
+        <div class="account-profile-icon" id="profileInitial" aria-hidden="true">👤</div>
+        <span class="login-kicker">Жеке кабинет</span>
+        <h1>Менің профилім</h1>
+        <p class="profile-email" id="profileEmail"></p>
+        <p class="profile-form-intro">Жеке мәліметтеріңізді осы жерден басқарыңыз.</p>
+      </header>
+      <form id="profileForm" class="auth-form" novalidate>
+        <div class="profile-form-heading"><span>ЖЕКЕ МӘЛІМЕТТЕР</span><small>Қалаған уақытта өзгерте аласыз</small></div>
+        <div class="profile-field profile-field-wide">
+          <label for="profileName"><span class="profile-field-icon" aria-hidden="true">А</span><span>Аты-жөніңіз</span></label>
+          <input id="profileName" name="name" type="text" autocomplete="name" minlength="2" maxlength="80" placeholder="Толық аты-жөніңіз" required>
+          <small>Сайтта көрінетін есіміңіз</small>
+        </div>
+        <div class="profile-field-grid">
+          <div class="profile-field">
+            <label for="profileGender"><span class="profile-field-icon" aria-hidden="true">◉</span><span>Жынысы</span></label>
+            <select id="profileGender" name="gender" required>
+              <option value="" disabled>Таңдаңыз</option>
+              <option value="male">Ер</option>
+              <option value="female">Әйел</option>
+              <option value="unspecified">Көрсеткім келмейді</option>
+            </select>
+          </div>
+          <div class="profile-field">
+            <label for="profileBirthDate"><span class="profile-field-icon" aria-hidden="true">▦</span><span>Туған күні</span></label>
+            <input id="profileBirthDate" name="birthDate" type="date" autocomplete="bday" required>
+          </div>
+        </div>
+        <div class="profile-save-row"><span class="profile-private-note">🔒 Мәліметтеріңіз жеке сақталады</span><button class="login-submit" type="submit">Өзгерістерді сақтау <span aria-hidden="true">✓</span></button></div>
+      </form>
+      <p id="profileMessage" class="login-message" role="status" aria-live="polite"></p>
+      <div class="profile-actions"><a class="login-back" href="index.html">← Басты бетке қайту</a><button id="logoutButton" class="login-back" type="button">Жүйеден шығу</button></div>
+    </section>
+  </main>
+  <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
+  <script src="scripts/profile.js" defer></script>
+</body>
+</html>

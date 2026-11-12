@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b3a6b">
+  <title>Кіру және тіркелу — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <a class="login-logo" href="index.html">📜 Шешен сөз</a>
+    <section class="login-card" aria-labelledby="loginTitle">
+      <div class="login-emblem" aria-hidden="true">❧</div>
+      <span class="login-kicker">Қазақтың сөз өнері</span>
+      <h1 id="loginTitle">Қош келдіңіз</h1>
+      <p class="login-intro" id="loginIntro">Алдымен Google арқылы Gmail аккаунтыңызды растаңыз. Сайттағы тіркелу күйін тексеріп, керек бөлімді ашамыз.</p>
+
+      <div class="login-tabs" role="tablist" aria-label="Кіру тәсілі">
+        <button type="button" class="login-tab is-active" data-flow="login">Кіру</button>
+        <button type="button" class="login-tab" data-flow="register">Тіркелу</button>
+      </div>
+
+      <div id="googleStep" class="google-step">
+        <p class="google-caption">Google аккаунтыңызды таңдаңыз</p>
+        <div id="googleButton" class="google-button"></div>
+        <p id="googleHint" class="google-hint" role="status"></p>
+      </div>
+
+      <form id="loginForm" class="auth-form" hidden novalidate>
+        <div class="account-found"><span aria-hidden="true">✓</span><div><strong>Аккаунт табылды</strong><small id="loginEmail"></small></div></div>
+        <label for="loginPassword">Пароль</label>
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" placeholder="Пароліңізді енгізіңіз" required>
+        <button class="login-submit" type="submit">Кіру <span aria-hidden="true">→</span></button>
+        <button id="forgotPassword" class="login-back" type="button">Парольді ұмыттыңыз ба?</button>
+      </form>
+
+      <form id="registerForm" class="auth-form" hidden novalidate>
+        <div class="account-new"><span aria-hidden="true">✦</span><div><strong>Жаңа аккаунт</strong><small id="registerEmail"></small></div></div>
+        <p class="form-hint">Профиль мәліметтерін және сайтқа арналған парольді толтырыңыз.</p>
+        <label for="registerName">Аты-жөніңіз</label>
+        <input id="registerName" name="name" type="text" autocomplete="name" minlength="2" maxlength="80" placeholder="Аты-жөніңіз" required>
+        <label for="registerGender">Жынысы</label>
+        <select id="registerGender" name="gender" required>
+          <option value="" selected disabled>Таңдаңыз</option>
+          <option value="male">Ер</option>
+          <option value="female">Әйел</option>
+          <option value="unspecified">Көрсеткім келмейді</option>
+        </select>
+        <label for="registerBirthDate">Туған күні</label>
+        <input id="registerBirthDate" name="birthDate" type="date" autocomplete="bday" required>
+        <label for="registerPassword">Пароль</label>
+        <input id="registerPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Кемінде 8 таңба" required>
+        <label for="registerPasswordConfirm">Парольді қайталаңыз</label>
+        <input id="registerPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Парольді қайта енгізіңіз" required>
+        <button class="login-submit" type="submit">Тіркелу <span aria-hidden="true">→</span></button>
+      </form>
+
+      <form id="resetForm" class="auth-form" hidden novalidate>
+        <div class="account-found"><span aria-hidden="true">✓</span><div><strong>Gmail аккаунты расталды</strong><small id="resetEmail"></small></div></div>
+        <p class="form-hint">Аккаунтқа қайта кіру үшін жаңа пароль орнатыңыз.</p>
+        <label for="resetPassword">Жаңа пароль</label>
+        <input id="resetPassword" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Кемінде 8 таңба" required>
+        <label for="resetPasswordConfirm">Жаңа парольді қайталаңыз</label>
+        <input id="resetPasswordConfirm" name="passwordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Парольді қайта енгізіңіз" required>
+        <button class="login-submit" type="submit">Парольді сақтау <span aria-hidden="true">→</span></button>
+        <button id="backToLogin" class="login-back" type="button">Кіру бөліміне қайту</button>
+      </form>
+
+      <p id="loginMessage" class="login-message" role="status" aria-live="polite"></p>
+      <p class="login-footnote">Google парольіңіз бұл сайтқа берілмейді. Мұнда өзіңіз ойлап тапқан бөлек пароль қолданылады.</p>
+    </section>
+    <p class="login-copy">Қазақтың шешендік сөздері</p>
+  </main>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="scripts/auth.js" defer></script>
+</body>
+</html>
