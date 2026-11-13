@@ -1,9 +1,0 @@
-﻿# Құпиялар
-.env
-backend/.env
-*.env
-!backend/.env.example
-backend/data/
-review-shots/
-*.zip
-node_modules/
