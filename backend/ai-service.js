@@ -5,12 +5,30 @@ const TASKS = {
   coach: 'Шешендік сөз сөйлеу бойынша жаттықтырушы бол. Мына мәтінді құрылым, дәлел, тіл байлығы, әсерлілік бойынша бағалап, нақты жақсарту жолдарын ұсын.',
   debate: 'Пікірталас жаттықтырушысы бол. Тақырып бойынша екі жақтың дәлелдерін, қарсы уәждерін және қорытындысын құр. Біржақты үгіттеме.',
   essay: 'Қазақ тілінде сауатты, құрылымды эссе немесе сөз мәтінін жазуға көмектес. Кіріспе, негізгі бөлім, қорытындыны ажырат.',
-  quiz: 'Берілген тақырып бойынша 5 тест сұрағын жаса. Әр сұрақта 4 нұсқа, бір дұрыс жауап және соңында жауап кілті болсын.',
   explain: 'Күрделі ұғымды оқушыға қарапайым тілмен түсіндіріп, мысал келтір.'
 };
 
 // Provider: OpenRouter. OPENROUTER_MODEL may hold several models separated by commas;
 // they are tried one after another, and "openrouter/free" is always the last fallback.
+// Effort levels: each one really changes how the request is made (instructions, token budget,
+// temperature, memory depth, provider reasoning effort, timeout, and an optional self-review pass).
+const EFFORTS = {
+  low: {
+    style: 'ЖАУАП ТЕРЕҢДІГІ: ЖЫЛДАМ. Өте қысқа әрі тікелей жауап бер: 2–4 сөйлем немесе қысқа тізім. Кіріспе мен артық түсіндірмеге жол берме.',
+    maxTokens: 600, temperature: 0.4, timeout: 25000, reasoning: 'low', history: 2, review: false
+  },
+  medium: {
+    style: 'ЖАУАП ТЕРЕҢДІГІ: ТЕҢГЕРІМДІ. Нақты және түсінікті жауап бер, қажет жерде бір-екі мысал келтір.',
+    maxTokens: 1800, temperature: 0.7, timeout: 40000, reasoning: 'medium', history: 6, review: false
+  },
+  high: {
+    style: 'ЖАУАП ТЕРЕҢДІГІ: ТЕРЕҢ. Жауап жазбас бұрын мәселені бөліктерге бөліп, қадамдап ойлан. Әртүрлі көзқарастарды, дәлелдер мен қарсы уәждерді қарастыр, нақты мысалдар келтір. Жауапты жан-жақты, құрылымды жаз және соңында қысқаша қорытынды бер.',
+    maxTokens: 6000, temperature: 0.7, timeout: 75000, reasoning: 'high', history: 8, review: true
+  }
+};
+export const EFFORT_LEVELS = Object.keys(EFFORTS);
+const REVIEW_TASK = 'Төменде оқушының сұрағы мен алдыңғы жауап берілген. Жауапты мұқият тексер: фактілік қателер, логикадағы олқылықтар, толық ашылмаған тұстар, тіл қателері бар ма? Барлығын түзетіп, толықтырып, жақсартылған СОҢҒЫ нұсқаны ғана қайтар. Тексеру туралы ештеңе жазба.';
+
 const providers = () => {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return [];
@@ -19,16 +37,16 @@ const providers = () => {
   return models.map(model => ({ name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', key, model, kind: 'openai' }));
 };
 
-async function ask(provider, prompt, task, history = []) {
+async function ask(provider, prompt, task, history = [], cfg = EFFORTS.medium) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 35000);
+  const timeout = setTimeout(() => controller.abort(), cfg.timeout);
   try {
     let response;
     if (provider.kind === 'gemini') {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(provider.model)}:generateContent?key=${encodeURIComponent(provider.key)}`;
-      response = await fetch(url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM + '\n' + task }] }, contents: [...history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), { role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 1400 } }) });
+      response = await fetch(url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM + '\n' + task }] }, contents: [...history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), { role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: cfg.temperature, maxOutputTokens: cfg.maxTokens } }) });
     } else {
-      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}`, ...(provider.name === 'OpenRouter' ? { 'HTTP-Referer': process.env.SITE_URL || 'https://zhaik.xyz', 'X-Title': 'Sheshen Soz' } : {}) }, body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: SYSTEM + '\n' + task }, ...history, { role: 'user', content: prompt }], temperature: 0.7, max_tokens: 3000 }) });
+      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}`, ...(provider.name === 'OpenRouter' ? { 'HTTP-Referer': process.env.SITE_URL || 'https://zhaik.xyz', 'X-Title': 'Sheshen Soz' } : {}) }, body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: SYSTEM + '\n' + task }, ...history, { role: 'user', content: prompt }], temperature: cfg.temperature, max_tokens: cfg.maxTokens, reasoning: { effort: cfg.reasoning, exclude: true } }) });
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(`${provider.name} HTTP ${response.status}: ${data?.error?.message || data?.message || 'сұрау орындалмады'}`);
@@ -38,16 +56,28 @@ async function ask(provider, prompt, task, history = []) {
   } finally { clearTimeout(timeout); }
 }
 
-export async function generateAI(prompt, task = 'chat', history = []) {
+export async function generateAI(prompt, task = 'chat', history = [], effort = 'medium') {
   const list = providers();
   if (!list.length) {
     console.error('[AI] провайдер кілті орнатылмаған');
     throw Object.assign(new Error('Шешен AI қазір қолжетімсіз. Біраздан кейін қайталап көріңіз.'), { status: 503 });
   }
+  const level = EFFORTS[effort] ? effort : 'medium';
+  const cfg = EFFORTS[level];
+  const taskText = (TASKS[task] || TASKS.chat) + '\n' + cfg.style;
+  const memory = cfg.history > 0 ? history.slice(-cfg.history) : [];
   const errors = [];
   for (const provider of list) {
-    try { return { answer: sanitize(await ask(provider, prompt, TASKS[task] || TASKS.chat, history)) }; }
-    catch (error) { errors.push(`${provider.model}: ${error.message}`); console.error('[AI]', provider.model, error.message); }
+    try {
+      let answer = await ask(provider, prompt, taskText, memory, cfg);
+      if (cfg.review) {
+        // Deep mode: a second pass checks the draft and returns an improved final version.
+        try {
+          answer = await ask(provider, `Оқушының сұрағы:\n${prompt}\n\nАлдыңғы жауап:\n${answer}`, REVIEW_TASK + '\n' + cfg.style, [], cfg);
+        } catch (error) { console.error('[AI review skipped]', provider.model, error.message); }
+      }
+      return { answer: sanitize(answer), effort: level };
+    } catch (error) { errors.push(`${provider.model}: ${error.message}`); console.error('[AI]', provider.model, error.message); }
   }
   console.error('[AI providers failed]', errors.join(' | '));
   throw Object.assign(new Error('Шешен AI қазір бос емес. Біраздан кейін қайталап көріңіз.'), { status: 503 });

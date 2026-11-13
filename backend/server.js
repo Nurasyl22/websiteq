@@ -8,7 +8,7 @@ import { randomBytes, randomInt, createHmac, timingSafeEqual, scrypt as scryptCa
 import { promisify } from 'node:util';
 import { OAuth2Client } from 'google-auth-library';
 import pg from 'pg';
-import { generateAI, aiProviderStatus, isAboutSelf, SELF_ANSWER } from './ai-service.js';
+import { generateAI, aiProviderStatus, isAboutSelf, SELF_ANSWER, EFFORT_LEVELS } from './ai-service.js';
 
 const { Pool } = pg;
 
@@ -49,7 +49,7 @@ const loginAttempts = new Map();
 const aiAttempts = new Map();
 const emailAttempts = new Map();
 const buckets = new Map();
-const AI_TASKS = new Set(['chat', 'coach', 'debate', 'essay', 'quiz', 'explain']);
+const AI_TASKS = new Set(['chat', 'coach', 'debate', 'essay', 'explain']);
 const COOKIE_SECURE = env.COOKIE_SECURE !== 'false';
 const TRUST_PROXY = env.TRUST_PROXY !== 'false';
 
@@ -453,6 +453,7 @@ const server = createServer(async (req, res) => {
       const body = await readBody(req);
       const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
       const task = typeof body.task === 'string' && AI_TASKS.has(body.task) ? body.task : 'chat';
+      const effort = typeof body.effort === 'string' && EFFORT_LEVELS.includes(body.effort) ? body.effort : 'medium';
       if (!prompt || prompt.length > 5000) return json(res, 400, { message: 'Сұрақ 1–5000 таңба аралығында болуы керек.' });
       // Short chat memory: last 8 turns, only user/assistant roles, each trimmed.
       const history = Array.isArray(body.history)
@@ -460,8 +461,8 @@ const server = createServer(async (req, res) => {
             .slice(-8).map(m => ({ role: m.role, content: m.content.trim().slice(0, 2000) }))
         : [];
       if (isAboutSelf(prompt)) return json(res, 200, { answer: SELF_ANSWER });
-      const result = await generateAI(prompt, task, history);
-      return json(res, 200, { answer: result.answer });
+      const result = await generateAI(prompt, task, history, effort);
+      return json(res, 200, { answer: result.answer, effort: result.effort });
     }
     if (req.method === 'GET' && url.pathname === '/api/auth/session') {
       const user = getSession(req);

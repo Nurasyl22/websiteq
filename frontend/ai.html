@@ -24,7 +24,9 @@ body.ai-page{min-height:100vh;display:flex;flex-direction:column}
 .ai-composer:focus-within{border-color:var(--gold)}
 .ai-composer textarea{width:100%;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:1.5;max-height:200px;min-height:28px}
 .ai-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
-.ai-mode{border:1px solid var(--ln);background:transparent;color:var(--ink);border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;max-width:60%}
+.ai-mode{border:1px solid var(--ln);background:transparent;color:var(--ink);border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;max-width:48%}
+.ai-effort{margin-left:auto}
+.ai-effort-note{font-size:12px;color:var(--mut);margin:8px 2px 0;min-height:16px}
 .ai-send{width:38px;height:38px;border-radius:50%;border:0;background:var(--gold);color:#15233f;font-size:18px;font-weight:700;cursor:pointer;display:grid;place-items:center}
 .ai-send:disabled{opacity:.4;cursor:default}
 .ai-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
@@ -44,16 +46,21 @@ body.ai-page{min-height:100vh;display:flex;flex-direction:column}
 <div class="ai-composer">
 <textarea id="prompt" rows="1" maxlength="5000" placeholder="Шешен AI-ға жаз…"></textarea>
 <div class="ai-bar">
-<select id="mode" class="ai-mode" aria-label="Режим"><option value="chat">💬 Сұрақ-жауап</option><option value="coach">🎤 Сөзімді бағалау</option><option value="debate">⚖️ Пікірталас</option><option value="essay">✍️ Эссе</option><option value="quiz">🧠 Тест құрастыру</option><option value="explain">📚 Түсіндіру</option></select>
+<select id="mode" class="ai-mode" aria-label="Режим"><option value="chat">💬 Сұрақ-жауап</option><option value="coach">🎤 Сөзімді бағалау</option><option value="debate">⚖️ Пікірталас</option><option value="essay">✍️ Эссе</option><option value="explain">📚 Түсіндіру</option></select>
+<select id="effort" class="ai-mode ai-effort" aria-label="Жауап тереңдігі" title="Жауап тереңдігі"><option value="low">⚡ Жылдам</option><option value="medium">⚖️ Теңгерімді</option><option value="high">🧩 Терең</option></select>
 <button class="ai-send" id="send" type="button" aria-label="Жіберу">↑</button>
-</div></div>
+</div><p class="ai-effort-note" id="effortNote"></p></div>
 <div class="ai-chips" id="chips"><button type="button" data-prompt="Шешендік өнер деген не? Қарапайым мысалмен түсіндір.">Шешендік өнер деген не?</button><button type="button" data-prompt="«Білімді ұрпақ — ел болашағы» тақырыбына пікірталасқа дәлелдер дайында." data-mode="debate">Пікірталасқа дайындалу</button><button type="button" data-prompt="Төле би, Қазыбек би және Әйтеке бидің шешендік ерекшеліктерін салыстыр.">Үш биді салыстыру</button></div>
 <p class="ai-note">Шешен AI қателесуі мүмкін. Маңызды деректерді дереккөзден тексеріңіз.</p>
 </div>
 </main>
 <script>
 (async()=>{try{const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const s=await r.json();if(!s.authenticated)location.replace('/login.html')}catch{}})();
-const $=id=>document.getElementById(id),thread=$('thread'),input=$('prompt'),send=$('send'),mode=$('mode');
+const $=id=>document.getElementById(id),thread=$('thread'),input=$('prompt'),send=$('send'),mode=$('mode'),effort=$('effort'),effortNote=$('effortNote');
+const EFFORT_INFO={low:'Қысқа әрі өте жылдам жауап.',medium:'Күнделікті сұрақтарға арналған теңгерімді жауап.',high:'Терең ойлану және өзін-өзі тексеру: жауап көбірек уақыт алады.'};
+try{const sv=localStorage.getItem('aiEffort');if(EFFORT_INFO[sv])effort.value=sv}catch{}
+const showEffort=()=>{effortNote.textContent=EFFORT_INFO[effort.value]};showEffort();
+effort.addEventListener('change',()=>{showEffort();try{localStorage.setItem('aiEffort',effort.value)}catch{}});
 let history=[],busy=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
@@ -68,7 +75,7 @@ document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click'
 $('newChat').addEventListener('click',()=>{history=[];thread.innerHTML='';$('welcome').hidden=false;$('chips').hidden=false;$('newChat').hidden=true;input.focus()});
 async function ask(text){const prompt=(text||input.value).trim();if(!prompt||busy)return;busy=true;send.disabled=true;started();input.value='';grow();
 add('user',esc(prompt));const bot=add('bot','<span class="ai-typing"><i></i><i></i><i></i></span>');
-try{const r=await fetch('/api/ai/chat',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,task:mode.value,history})});
+try{const r=await fetch('/api/ai/chat',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,task:mode.value,effort:effort.value,history})});
 const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'Қате болды. Қайталап көріңіз.');
 bot.innerHTML=fmt(d.answer);history.push({role:'user',content:prompt},{role:'assistant',content:d.answer});history=history.slice(-8)}
 catch(e){bot.parentElement.classList.add('err');bot.textContent=e.message}
