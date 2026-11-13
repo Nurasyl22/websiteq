@@ -6,21 +6,42 @@ window.__ModuleLoader__.load({
     /**
      * Appearance settings. Edit these values to change the theme, or ask your
      * assistant to set them for you.
+     *
+     * Көрініс баптаулары. Тақырыпты өзгерту үшін осы мәндерді өңдеңіз немесе
+     * ассистенттен орнатуды сұраңыз.
      */
     const CONFIG = {
       enabled: true,
-      // Accent color for buttons, links, and focus rings (both palettes).
+
+      // Акцент — түймелер, сілтемелер, фокус шеңбері.
       accent: '#6C5CE7',
-      // Page background while the light palette is active.
+
+      // Негізгі фон (негізгі аймақ).
       backgroundLight: '#F6F5FB',
-      // Page background while the dark palette is active.
       backgroundDark: '#14121F',
-      // Optional background photo URL ('' keeps a solid color).
-      backgroundImage: '',
+
+      // Негізгі фонға сурет (URL). Бос жол — түсті фон қалады.
+      backgroundImage: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrL_JGFA6YP6b19scGINzXLFjTb2W_dZ-9xf6bn-CP2A&s',
+      // Суретті қаралату деңгейі: 0 — ашық, 1 — толық қараңғы.
+      backgroundDim: 0.25,
+
+      // Бүйір панель (сол жақ).
+      sidebarLight: '#EDEBF6',
+      sidebarDark: '#191724',
+
+      // Көтеріңкі беттер (карточкалар, панельдер, хабар аймағы).
+      surfaceLight: '#FFFFFF',
+      surfaceDark: '#1D1B29',
     };
 
     function normalize(value, fallback) {
       return typeof value === 'string' && value.trim() !== '' ? value.trim() : fallback;
+    }
+
+    function normalizeDim(value) {
+      const n = typeof value === 'number' ? value : Number(value);
+      if (!Number.isFinite(n)) return 0.25;
+      return Math.max(0, Math.min(1, n));
     }
 
     /**
@@ -29,17 +50,24 @@ window.__ModuleLoader__.load({
      */
     function buildTokens(cfg) {
       const accent = normalize(cfg.accent, '#6C5CE7');
-      const light = normalize(cfg.backgroundLight, '#F6F5FB');
-      const dark = normalize(cfg.backgroundDark, '#14121F');
+      const bgLight = normalize(cfg.backgroundLight, '#F6F5FB');
+      const bgDark = normalize(cfg.backgroundDark, '#14121F');
+      const sidebarLight = normalize(cfg.sidebarLight, '#EDEBF6');
+      const sidebarDark = normalize(cfg.sidebarDark, '#191724');
+      const surfaceLight = normalize(cfg.surfaceLight, '#FFFFFF');
+      const surfaceDark = normalize(cfg.surfaceDark, '#1D1B29');
       const hasImage = typeof cfg.backgroundImage === 'string' && cfg.backgroundImage.trim() !== '';
 
       return {
-        // Page background. With a photo set, make the base canvas clear so the
-        // photo shows through; otherwise use the configured color.
-        '--dsw-alias-bg-base': { light: hasImage ? 'transparent' : light, dark: hasImage ? 'transparent' : dark },
-        // Primary brand accent (buttons, links).
+        // Негізгі фон. Сурет қойылса, негізгі бетті мөлдір етеміз.
+        '--dsw-alias-bg-base': { light: hasImage ? 'transparent' : bgLight, dark: hasImage ? 'transparent' : bgDark },
+        // Бүйір панель.
+        '--dsw-specific-sidebar-fill': { light: sidebarLight, dark: sidebarDark },
+        // Көтеріңкі беттер.
+        '--dsw-alias-bg-layer-1': { light: surfaceLight, dark: surfaceDark },
+        // Екпін түсі (түймелер, сілтемелер).
         '--dsw-alias-brand-primary': { light: accent, dark: accent },
-        // Business/primary state accent (focus rings, primary actions).
+        // Фокус шеңбері мен негізгі әрекеттер.
         '--dsw-alias-state-business-primary': { light: accent, dark: accent },
       };
     }
@@ -48,8 +76,9 @@ window.__ModuleLoader__.load({
     function backgroundCss(cfg) {
       const image = typeof cfg.backgroundImage === 'string' ? cfg.backgroundImage.trim() : '';
       if (image === '') return '';
+      const dim = normalizeDim(cfg.backgroundDim);
       return 'body{'
-        + 'background-image:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),url("' + image + '");'
+        + 'background-image:linear-gradient(rgba(0,0,0,' + dim + '),rgba(0,0,0,' + dim + ')),url("' + image + '")!important;'
         + 'background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed;'
         + '}';
     }

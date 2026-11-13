@@ -16,12 +16,53 @@ const badgeBox=$('achievementBadges');if(badgeBox){const paint=a=>{const xp=a.xp
 // Comparison tool
 if($('compareOne')&&$('compareTwo')){const one=$('compareOne'),two=$('compareTwo'),out=$('compareResult');P.forEach((p,i)=>{one.add(new Option(p[0],i));two.add(new Option(p[0],i))});two.selectedIndex=1;const render=()=>{const a=P[Number(one.value)],b=P[Number(two.value)];if(!a||!b)return;out.innerHTML=`<article><span>БІРІНШІ ТҰЛҒА</span><h3>${a[0]}</h3><p><b>Кезеңі:</b> ${a[1]}</p><p><b>Орта:</b> ${a[2]}</p><p>${a[3]}</p></article><div class="compare-vs">VS</div><article><span>ЕКІНШІ ТҰЛҒА</span><h3>${b[0]}</h3><p><b>Кезеңі:</b> ${b[1]}</p><p><b>Орта:</b> ${b[2]}</p><p>${b[3]}</p></article>`};one.addEventListener('change',render);two.addEventListener('change',render);render()}
 // Regional/historical learning atlas. A teaching grouping, not precise coordinates.
-const atlas=$('atlasGroups');if(atlas){const groups=[['Ұлы жүз',['Төле би']],['Орта жүз',['Қазыбек би','Бұқар жырау','Ақтамберді жырау','Үмбетей жырау','Мөңке би']],['Кіші жүз',['Әйтеке би','Сырым Датұлы','Жиембет жырау']],['Ноғайлы дәуірі мен жыраулық дәстүр',['Асан қайғы','Қазтуған жырау','Шалкиіз жырау','Доспамбет жырау']],['Бөкей Ордасы',['Махамбет Өтемісұлы']],['Хан ордасындағы аңыздар',['Жиренше шешен']]];groups.forEach(([name,names],i)=>{const b=document.createElement('button');b.type='button';b.className='atlas-region';b.innerHTML=`<span>0${i+1}</span><strong>${name}</strong><small>${names.length} тұлға</small>`;b.addEventListener('click',()=>{atlas.querySelectorAll('.atlas-region').forEach(x=>x.classList.toggle('selected',x===b));$('atlasResults').innerHTML=names.map(n=>{const i=P.findIndex(p=>p[0]===n);const slugs=['zhirenshe','asan-qaygy','qaztugan','shalkiiz','bukhar','tole-bi','qazybek-bi','aiteke-bi','syrym-datuly','monke','dospambet','ahtamberdi','zhiembet','umbetey','mahambet'];return `<a href="tulgalar/${slugs[i]}/index.html">${n} <span>Профильді ашу →</span></a>`}).join('')});atlas.append(b)});atlas.querySelector('.atlas-region')?.click()}
+const atlas=$('atlasGroups');
+if(atlas){
+  const groups=[
+    ['Ұлы жүз',['Төле би'],74.7,84.1],
+    ['Орта жүз',['Қазыбек би','Бұқар жырау','Ақтамберді жырау','Үмбетей жырау','Мөңке би'],57.6,43.4],
+    ['Кіші жүз',['Әйтеке би','Сырым Датұлы','Жиембет жырау'],18.4,53.6],
+    ['Ноғайлы дәуірі',['Асан қайғы','Қазтуған жырау','Шалкиіз жырау','Доспамбет жырау'],16,73.9],
+    ['Бөкей Ордасы',['Махамбет Өтемісұлы'],7.4,46.1],
+    ['Хан ордасы',['Жиренше шешен'],53.9,80.7]
+  ];
+  const slugs={'Жиренше шешен':'zhirenshe','Асан қайғы':'asan-qaygy','Қазтуған жырау':'qaztugan','Шалкиіз жырау':'shalkiiz','Бұқар жырау':'bukhar','Төле би':'tole-bi','Қазыбек би':'qazybek-bi','Әйтеке би':'aiteke-bi','Сырым Датұлы':'syrym-datuly','Мөңке би':'monke','Доспамбет жырау':'dospambet','Ақтамберді жырау':'ahtamberdi','Жиембет жырау':'zhiembet','Үмбетей жырау':'umbetey','Махамбет Өтемісұлы':'mahambet'};
+  atlas.classList.add('kz-map');
+  atlas.innerHTML='<img class="kz-map-img" src="images/kazakhstan.svg" alt="Қазақстан картасы: аймақтар бойынша тұлғалар" width="1000" height="538" loading="lazy" decoding="async">';
+  const results=$('atlasResults');
+  groups.forEach(([name,names,x,y])=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='kz-pin';b.style.left=x+'%';b.style.top=y+'%';
+    b.innerHTML='<span class="kz-pin-dot" aria-hidden="true"></span><span class="kz-pin-label">'+name+'<small>'+names.length+'</small></span>';
+    b.setAttribute('aria-label',name+': '+names.length+' тұлға');
+    b.addEventListener('click',()=>{
+      atlas.querySelectorAll('.kz-pin').forEach(p=>p.classList.toggle('selected',p===b));
+      results.innerHTML=names.map(n=>{
+        const idx=P.findIndex(item=>item[0]===n);
+        const slug=slugs[n]||('person-'+(idx+1));
+        return '<a href="tulgalar/'+slug+'/index.html">'+n+' <span>Профильді ашу →</span></a>';
+      }).join('');
+    });
+    atlas.append(b);
+  });
+  atlas.querySelector('.kz-pin')?.click();
+}
+
 // Қазақша дауыспен оқу: қолжетімді дауысаас эрэгтэй нэртэйг нь сонгож, pitch-ийг намсгана.
 const maleHints=/\b(male|man|david|mark|alex|daniel|george|james|daulet|nurlan|askar|erlan|erkek)\b/i;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-speak]');if(!b)return;if(!('speechSynthesis'in window)){b.textContent='Бұл браузерде дыбыстау жоқ';return}if(b.dataset.speaking==='true'){speechSynthesis.cancel();b.dataset.speaking='false';b.textContent='🔊 Тыңдау';return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.lang='kk-KZ';u.pitch=.72;u.rate=.92;const voices=speechSynthesis.getVoices(),kk=voices.filter(v=>v.lang.toLowerCase().startsWith('kk'));const voice=kk.find(v=>maleHints.test(v.name))||kk[0];if(voice)u.voice=voice;u.onstart=()=>{b.dataset.speaking='true';b.textContent='⏹ Тоқтату'};u.onend=()=>{b.dataset.speaking='false';b.textContent='🔊 Тыңдау'};u.onerror=()=>{b.dataset.speaking='false';b.textContent='Қайта тыңдау'};b.textContent='🔊 Оқылуда…';speechSynthesis.speak(u)});
 // Профиль бетінде тұлғаға арналған қазақша деректі бейне іздеу сілтемесі
-const profileName=document.querySelector('.profile-hero h1');if(profileName){const card=document.createElement('aside');card.className='person-video';card.innerHTML=`<span class="dashboard-kicker">Деректі бейне</span><p>${escHTML(profileName.textContent)} туралы қазақша деректі видеоны YouTube-тан ізде.</p><a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(profileName.textContent+' қазақша деректі бейне')}">Бейне іздеу →</a>`;document.querySelector('.profile-content')?.insertBefore(card,document.querySelector('.presentation'))}
+const profileName=document.querySelector('.profile-hero h1');
+if(profileName){
+  const name=profileName.textContent.trim();
+  const videos=(window.SHESHEN_VIDEOS||{})[name]||[];
+  const card=document.createElement('aside');
+  card.className='person-video';
+  const embed=videos.map(v=>'<figure class="video-item"><div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+v.id+'" title="'+escHTML(v.t)+'" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><figcaption><strong>'+escHTML(v.t)+'</strong><small>'+escHTML(v.c||'YouTube')+'</small></figcaption></figure>').join('');
+  card.innerHTML='<span class="dashboard-kicker">Деректі бейне</span>'+(videos.length?embed:'<p>'+escHTML(name)+' туралы қазақша деректі видеоны YouTube-тан ізде.</p>')+'<a class="text-link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query='+encodeURIComponent(name+' қазақша деректі бейне')+'">Басқа бейнелерді іздеу →</a>';
+  const anchor=document.querySelector('.profile-content');
+  if(anchor)anchor.insertBefore(card, document.querySelector('.presentation')||null);
+}
 // Interactice timeline by historical period
 const stops=$('timelineStops');if(stops){const periods=[['XIV–XV ғасыр',['Асан қайғы']],['XV ғасыр',['Қазтуған жырау','Жиренше шешен']],['XV–XVI ғасыр',['Шалкиіз жырау','Доспамбет жырау']],['XVII ғасыр',['Жиембет жырау','Төле би','Әйтеке би']],['XVIII ғасыр',['Қазыбек би','Бұқар жырау','Ақтамберді жырау','Үмбетей жырау']],['XVIII–XIX ғасыр',['Сырым Датұлы','Махамбет Өтемісұлы']]];const slugs={'Жиренше шешен':'zhirenshe','Асан қайғы':'asan-qaygy','Қазтуған жырау':'qaztugan','Шалкиіз жырау':'shalkiiz','Бұқар жырау':'bukhar','Төле би':'tole-bi','Қазыбек би':'qazybek-bi','Әйтеке би':'aiteke-bi','Сырым Датұлы':'syrym-datuly','Доспамбет жырау':'dospambet','Ақтамберді жырау':'ahtamberdi','Жиембет жырау':'zhiembet','Үмбетей жырау':'umbetey','Махамбет Өтемісұлы':'mahambet'};periods.forEach(([period,names],i)=>{const b=document.createElement('button');b.className='timeline-stop';b.innerHTML=`<span>${i+1}</span><strong>${period}</strong>`;b.onclick=()=>{stops.querySelectorAll('button').forEach(x=>x.classList.toggle('selected',x===b));$('timelineDetail').innerHTML=`<h3>${period}</h3><p>Осы кезеңмен байланысты тұлғалар:</p><div>${names.map(n=>`<a href="tulgalar/${slugs[n]}/index.html">${n} →</a>`).join('')}</div>`};stops.append(b)});stops.querySelector('button')?.click()}
 
