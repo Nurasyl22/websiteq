@@ -21,7 +21,7 @@
       if (!response.ok) throw new Error(result.message || 'Профильді жүктеу мүмкін болмады.');
       document.querySelector('#profileEmail').textContent = result.email;
       if (result.refCode) {
-        const host = document.querySelector('#profileForm')?.closest('section') || document.querySelector('.account-profile-header') || document.querySelector('.profile-content');
+        const host = document.querySelector('.account-profile-card');
         if (host && !document.querySelector('.referral-card')) {
           const card = document.createElement('section');
           card.className = 'referral-card';
@@ -30,7 +30,7 @@
             + '<p>Сілтеме арқылы тіркелген дос үшін сізге <strong>50 XP</strong> қосылады.</p>'
             + '<div class="referral-row"><input id="referralLink" type="text" readonly value="' + link.replace(/"/g, '&quot;') + '"><button class="btn" type="button" id="copyReferral">Көшіру</button></div>'
             + '<p class="referral-count">Шақырған достарыңыз: <strong>' + (result.referrals || 0) + '</strong></p>';
-          host.after(card);
+          host?.after(card);
           const copyBtn = card.querySelector('#copyReferral');
           copyBtn.addEventListener('click', async () => {
             try {
@@ -87,14 +87,14 @@
       const data = await response.json();
       const card = document.createElement('section');
       card.className = 'class-card';
-      const anchor = document.querySelector('.referral-card') || document.querySelector('#profileForm')?.closest('section');
+      const anchor = document.querySelector('.class-card') || document.querySelector('.account-profile-card');
       const title = '<span class="dashboard-kicker">Сынып</span>';
       if (data.isTeacher) {
         card.innerHTML = title + '<h2>Менің сыныптарым</h2>'
           + '<p>Сынып құрып, оқушыларға код беріңіз. Олар код арқылы қосылады.</p>'
           + '<form class="class-form" id="classForm"><input name="name" maxlength="60" placeholder="Сынып атауы, мысалы 9-А" required><button class="btn" type="submit">Сынып құру</button></form>'
           + '<div id="classList" class="class-list">' + ((data.mine || []).length
-            ? data.mine.map(item => '<article class="class-item"><div><strong>' + item.name + '</strong><span class="class-code">' + item.code + '</span></div><span class="class-count">' + item.count + ' оқушы</span><button class="text-link" type="button" data-view="' + item.code + '">Оқушыларды көру →</button><div class="class-members" id="members-' + item.code + '" hidden></div></article>').join('')
+            ? data.mine.map(item => '<article class="class-item"><div><strong>' + item.name + '</strong><span class="class-code">' + item.code + '</span></div><span class="class-count">' + item.count + ' оқушы</span><span class="class-actions"><button class="text-link" type="button" data-view="' + item.code + '">Оқушылар →</button><button class="class-mini" type="button" data-link="' + item.code + '" title="Қосылу сілтемесін көшіру" aria-label="Қосылу сілтемесін көшіру">🔗</button><button class="class-mini class-mini-danger" type="button" data-delete="' + item.code + '" title="Сыныпты жою" aria-label="Сыныпты жою">×</button></span><div class="class-members" id="members-' + item.code + '" hidden></div></article>').join('')
             : '<p class="class-empty">Әзірге сынып жоқ.</p>') + '</div>';
       } else {
         card.innerHTML = title + '<h2>Сыныбым</h2>'
@@ -104,7 +104,7 @@
           + '<form class="class-form" id="joinForm"><input name="code" maxlength="12" placeholder="Сынып коды" required><button class="btn" type="submit">Қосылу</button></form>'
           + '<p class="class-note" id="classNote" role="status"></p>';
       }
-      if (anchor && anchor.parentElement) anchor.after(card);
+      if (anchor) anchor.after(card);
       else document.querySelector('.profile-page')?.append(card);
 
       card.querySelector('#classForm')?.addEventListener('submit', async event => {
@@ -142,6 +142,42 @@
             : '<p class="class-note">Әзірге оқушы қосылмаған.</p>';
         });
       });
+
+      // Сыныпты жою
+      card.querySelectorAll('[data-delete]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const code = button.getAttribute('data-delete');
+          if (!confirm('«' + code + '» сыныбын жою керек пе? Оқушылар тізімі де жойылады.')) return;
+          const response = await fetch('/api/classes/' + encodeURIComponent(code), { method: 'DELETE', credentials: 'same-origin' });
+          if (!response.ok) { alert('Жою мүмкін болмады.'); return; }
+          button.closest('.class-item')?.remove();
+        });
+      });
+
+      // Қосылу сілтемесін көшіру
+      card.querySelectorAll('[data-link]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const code = button.getAttribute('data-link');
+          const url = location.origin + '/profile.html?class=' + encodeURIComponent(code);
+          try {
+            await navigator.clipboard.writeText(url);
+            button.textContent = '✓';
+            setTimeout(() => { button.textContent = '🔗'; }, 1600);
+          } catch {
+            prompt('Қосылу сілтемесін көшіріңіз:', url);
+          }
+        });
+      });
+
+      // ?class=CODE — автоматты қосылу
+      const invite = new URLSearchParams(location.search).get('class');
+      const joinForm = card.querySelector('#joinForm');
+      if (invite && joinForm) {
+        const input = joinForm.querySelector('input[name="code"]');
+        if (input) input.value = invite.toUpperCase();
+        joinForm.requestSubmit();
+        history.replaceState(null, '', location.pathname);
+      }
     } catch { /* сынып бөлімі қолжетімсіз */ }
   })();
 })();

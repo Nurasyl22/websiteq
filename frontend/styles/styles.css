@@ -628,3 +628,115 @@ footer:has(.lang-switch){display:flex;flex-direction:column;align-items:center;g
 .metrics-list li span{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .metrics-list li b{color:var(--blue)}
 .metrics-empty{color:var(--mut);justify-content:center}
+
+
+/* Профиль бетін ықшамдау */
+.profile-content > section.referral-card,
+.profile-content > section.class-card{max-width:940px;margin:12px auto 0;padding:16px 20px;border-radius:16px}
+.profile-content > section.referral-card h2,
+.profile-content > section.class-card h2{margin:4px 0 6px;font-size:clamp(18px,2.4vw,22px)}
+.profile-content > section.referral-card > p,
+.profile-content > section.class-card > p{margin:0 0 10px;font-size:14px}
+.profile-content{padding-bottom:14px}
+.profile-page{padding-bottom:34px}
+.class-actions{display:inline-flex;align-items:center;gap:6px}
+.class-mini{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid var(--ln);border-radius:9px;background:var(--sf);color:var(--ink);font-size:15px;line-height:1;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.class-mini:hover{border-color:var(--gold);background:var(--gl)}
+.class-mini-danger:hover{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--sf));color:var(--bad)}
+.class-item{grid-template-columns:minmax(0,1fr) auto auto;gap:10px}
+.class-count{justify-self:end}
+@media (max-width:640px){
+  .class-item{grid-template-columns:minmax(0,1fr) auto}
+  .class-actions{grid-column:1/-1;justify-content:flex-end}
+  .profile-content > section.referral-card,.profile-content > section.class-card{padding:14px 16px}
+}
+
+/* Профиль бетіндегі қосымша карточкалар (560px баған) */
+.account-profile-page > .referral-card,
+.account-profile-page > .class-card{max-width:560px;margin:14px auto 0;padding:18px 22px;border-radius:20px;text-align:left;background:var(--sf);box-shadow:0 12px 34px #15233f12}
+.account-profile-page > .referral-card h2,
+.account-profile-page > .class-card h2{margin:4px 0 6px;font-size:clamp(18px,2.6vw,22px)}
+.account-profile-page > .referral-card > p,
+.account-profile-page > .class-card > p{margin:0 0 10px;font-size:14px}
+
+/* ==== Ықшам 2026: бүкіл сайт ықшам әрі жинақы ==== */
+:root{--radius-card:16px}
+
+/* Бөлімдер */
+section:not(.profile-content){padding:clamp(30px,4vw,48px) clamp(16px,3.4vw,30px)}
+section:not(.profile-content)>h2{margin-bottom:16px;padding-bottom:10px;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em}
+section:not(.profile-content)>h2:after{width:56px;height:3px}
+section:not(.profile-content)>p{font-size:16px;line-height:1.72}
+
+/* Басты бет */
+.home-hero{padding:clamp(30px,4.4vw,50px) 20px clamp(26px,3.6vw,42px)}
+.home-hero .hs{width:min(200px,48%);margin-bottom:4px}
+.home-hero h1{font-size:clamp(30px,4.6vw,50px);margin:8px auto 12px}
+.home-hero>p{font-size:clamp(14.5px,.9vw + 9px,17px);max-width:600px;line-height:1.7}
+.home-hero .hero-label{font-size:11.5px;padding:6px 14px}
+.hero-actions{margin:18px auto 12px}
+.hero-note{margin-top:14px;font-size:12.5px}
+
+.home-dashboard{gap:14px;padding-top:24px!important}
+.daily-card,.learning-card,.daily-task{padding:clamp(16px,2.6vw,22px);border-radius:var(--radius-card)}
+.daily-quote{font-size:clamp(17px,1.6vw + 8px,21px);line-height:1.6}
+.learning-card strong{font-size:clamp(26px,3vw,34px)}
+.daily-task h2{font-size:clamp(18px,2vw,22px)}
+
+/* Тұлғалар */
+.figures-heading{padding:clamp(22px,3.6vw,38px) 18px;border-radius:20px;margin-bottom:18px}
+.figures-heading h1{font-size:clamp(28px,4.4vw,46px)}
+.figures-heading p{font-size:15px;max-width:560px}
+.figure-card{min-height:330px;padding:16px 16px 14px!important}
+.figure-card .portrait{min-height:150px}
+.figure-card .portrait .av-photo{height:150px}
+.figure-card h2{font-size:clamp(17px,1.4vw,19px)}
+.figure-card .figure-blurb{font-size:13.5px}
+
+/* Тұлға беті */
+.profile-hero{padding:clamp(26px,3.6vw,44px) 20px;border-radius:22px;margin-bottom:18px}
+.profile-hero h1{font-size:clamp(26px,4vw,40px)}
+.profile-hero .profile-eyebrow{font-size:11px}
+.profile-photo{max-width:min(100%,240px);max-height:280px}
+.intro-panel{padding:clamp(16px,2.6vw,22px);border-radius:16px}
+.profile-facts article{padding:14px 16px;border-radius:12px}
+
+/* Үлгерім */
+.progress-hero{padding:22px 20px;border-radius:18px;margin-bottom:16px}
+.progress-hero h1{font-size:clamp(26px,3.6vw,36px)}
+.progress-stat-grid{gap:12px;margin-top:20px}
+.progress-stat-card{padding:16px 18px;border-radius:16px}
+
+/* Дау ойыны */
+.dau-hero{padding:20px 0 4px}
+.dau-hero h1{font-size:clamp(26px,4vw,38px);margin:6px 0 8px}
+
+/* AI */
+.ai-welcome{margin:clamp(14px,4vh,44px) 0 16px}
+.ai-welcome h1{font-size:clamp(26px,4.4vw,38px)}
+
+/* Ою жолағы мен футер */
+.orn{height:12px;opacity:.55}
+footer{padding:18px 20px 22px;font-size:13px}
+body>footer{margin-top:18px}
+
+/* Карточкалар */
+.box{padding:14px 16px}
+.grid{gap:14px}
+.figure-card,.box,.daily-card,.learning-card,.daily-task{box-shadow:0 6px 18px #15233f12}
+
+/* Телефонда одан әрі ықшам */
+@media (max-width:600px){
+  section:not(.profile-content){padding:26px 14px}
+  .home-hero{padding:26px 16px 22px}
+  .home-hero h1{font-size:clamp(28px,8.4vw,38px)}
+  .home-hero .hs{width:min(170px,52%)}
+  .figures-heading{padding:20px 14px}
+  .figures-heading h1{font-size:clamp(26px,8vw,34px)}
+  .figure-card{padding:14px 14px 12px!important;min-height:0}
+  .figure-card .portrait{min-height:136px}
+  .figure-card .portrait .av-photo{height:136px}
+  .profile-hero{padding:22px 14px}
+  .profile-photo{max-width:min(100%,190px);max-height:230px}
+  footer{padding:16px 14px 18px}
+}

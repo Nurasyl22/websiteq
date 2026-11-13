@@ -705,6 +705,17 @@ const server = createServer(async (req, res) => {
       }
       return json(res, 200, { code, name: klass.name });
     }
+    if (url.pathname.startsWith('/api/classes/') && req.method === 'DELETE') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Сыныпты жою үшін жүйеге кіріңіз.' });
+      const code = decodeURIComponent(url.pathname.slice('/api/classes/'.length)).toUpperCase().slice(0, 12);
+      const klass = (userDb.classes || {})[code];
+      if (!klass) return json(res, 404, { message: 'Сынып табылмады.' });
+      if (klass.owner !== user.sub && !isAdmin(user)) return json(res, 403, { message: 'Бұл сыныпты жоюға рұқсат жоқ.' });
+      delete userDb.classes[code];
+      await saveUsers();
+      return json(res, 200, { deleted: true });
+    }
     if (url.pathname.startsWith('/api/classes/') && req.method === 'GET') {
       const user = getSession(req);
       if (!user) return json(res, 401, { message: 'Сыныпты көру үшін жүйеге кіріңіз.' });
