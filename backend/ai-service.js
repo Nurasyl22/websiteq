@@ -9,10 +9,15 @@ const TASKS = {
   explain: 'Күрделі ұғымды оқушыға қарапайым тілмен түсіндіріп, мысал келтір.'
 };
 
-// Only one provider is used: OpenRouter.
-const providers = () => [
-  process.env.OPENROUTER_API_KEY && { name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: process.env.OPENROUTER_MODEL || 'openrouter/free', kind: 'openai' }
-].filter(Boolean);
+// Provider: OpenRouter. OPENROUTER_MODEL may hold several models separated by commas;
+// they are tried one after another, and "openrouter/free" is always the last fallback.
+const providers = () => {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key) return [];
+  const models = String(process.env.OPENROUTER_MODEL || '').split(',').map(m => m.trim()).filter(Boolean);
+  if (!models.includes('openrouter/free')) models.push('openrouter/free');
+  return models.map(model => ({ name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', key, model, kind: 'openai' }));
+};
 
 async function ask(provider, prompt, task, history = []) {
   const controller = new AbortController();
@@ -23,12 +28,12 @@ async function ask(provider, prompt, task, history = []) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(provider.model)}:generateContent?key=${encodeURIComponent(provider.key)}`;
       response = await fetch(url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM + '\n' + task }] }, contents: [...history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), { role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, maxOutputTokens: 1400 } }) });
     } else {
-      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}`, ...(provider.name === 'OpenRouter' ? { 'HTTP-Referer': process.env.SITE_URL || 'https://zhaik.xyz', 'X-Title': 'Sheshen Soz' } : {}) }, body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: SYSTEM + '\n' + task }, ...history, { role: 'user', content: prompt }], temperature: 0.7, max_tokens: 1400 }) });
+      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}`, ...(provider.name === 'OpenRouter' ? { 'HTTP-Referer': process.env.SITE_URL || 'https://zhaik.xyz', 'X-Title': 'Sheshen Soz' } : {}) }, body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: SYSTEM + '\n' + task }, ...history, { role: 'user', content: prompt }], temperature: 0.7, max_tokens: 3000 }) });
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(`${provider.name} HTTP ${response.status}: ${data?.error?.message || data?.message || 'сұрау орындалмады'}`);
     const answer = provider.kind === 'gemini' ? data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\n').trim() : data?.choices?.[0]?.message?.content?.trim();
-    if (!answer) throw new Error(`${provider.name}: бос жауап`);
+    if (!answer) throw new Error(`${provider.name}: бос жауап (модель мәтін қайтармады)`);
     return answer;
   } finally { clearTimeout(timeout); }
 }
@@ -42,7 +47,7 @@ export async function generateAI(prompt, task = 'chat', history = []) {
   const errors = [];
   for (const provider of list) {
     try { return { answer: sanitize(await ask(provider, prompt, TASKS[task] || TASKS.chat, history)) }; }
-    catch (error) { errors.push(`${provider.name}: ${error.message}`); }
+    catch (error) { errors.push(`${provider.model}: ${error.message}`); console.error('[AI]', provider.model, error.message); }
   }
   console.error('[AI providers failed]', errors.join(' | '));
   throw Object.assign(new Error('Шешен AI қазір бос емес. Біраздан кейін қайталап көріңіз.'), { status: 503 });
