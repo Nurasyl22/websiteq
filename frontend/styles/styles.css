@@ -421,3 +421,30 @@ body.ai-page .ai-bar{gap:8px}
 }
 .login-logo{display:inline-flex;align-items:center;gap:9px}
 .login-logo .logo-mark{width:26px;height:26px;color:var(--gold);flex:0 0 auto}
+
+
+/* ---------- Тұлғалардың суреттері (Wikimedia Commons) ---------- */
+img.av-photo{display:block;object-fit:cover;object-position:50% 16%;background:var(--gl);border-radius:16px}
+.figure-card .portrait:has(.av-photo){min-height:0;padding:0;background:none}
+.figure-card .portrait .av-photo{width:100%;height:184px;border-radius:14px;box-shadow:0 8px 20px #15233f2b}
+#dlg .av-photo{width:96px;height:112px;margin:0 auto 10px}
+.profile-figure{margin:0 auto 18px;text-align:center}
+.profile-photo{display:block;width:clamp(124px,24vw,170px);aspect-ratio:4/5;height:auto;object-fit:cover;object-position:50% 16%;margin:0 auto;border:2px solid #e0b5528c;border-radius:18px;background:#10264a;box-shadow:0 16px 36px #00000059}
+.photo-credit{margin:9px 0 0;font-size:11px;letter-spacing:.02em;color:color-mix(in srgb,#f4dda0 78%,transparent)}
+.photo-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.profile-hero:has(.profile-photo) .profile-mark{display:none}
+@media (max-width:600px){
+  .figure-card .portrait .av-photo{height:164px}
+  .profile-photo{width:clamp(112px,34vw,148px)}
+}
+
+
+/* Карточкалардағы сурет аймағы барлығында бірдей биіктікте */
+.figure-card .portrait{min-height:184px;padding:0}
+.figure-card .portrait svg.av{width:112px;height:112px}
+@media (max-width:600px){.figure-card .portrait{min-height:164px}}
+
+.figure-card .portrait:has(.av-photo){display:block}
+
+.figure-credit{margin:2px 4px 18px;color:var(--mut);font-size:12.5px;line-height:1.6}
+.figure-credit a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
