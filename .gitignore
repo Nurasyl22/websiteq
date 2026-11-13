@@ -1,0 +1,5 @@
+﻿# Қажетсіз файлдар
+backend/data/
+review-shots/
+*.zip
+node_modules/
