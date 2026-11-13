@@ -35,7 +35,10 @@ async function ask(provider, prompt, task, history = []) {
 
 export async function generateAI(prompt, task = 'chat', history = []) {
   const list = providers();
-  if (!list.length) console.error('[AI] провайдер кілті орнатылмаған'); throw Object.assign(new Error('Шешен AI қазір қолжетімсіз. Біраздан кейін қайталап көріңіз.'), { status: 503 });
+  if (!list.length) {
+    console.error('[AI] провайдер кілті орнатылмаған');
+    throw Object.assign(new Error('Шешен AI қазір қолжетімсіз. Біраздан кейін қайталап көріңіз.'), { status: 503 });
+  }
   const errors = [];
   for (const provider of list) {
     try { return { answer: sanitize(await ask(provider, prompt, TASKS[task] || TASKS.chat, history)) }; }
