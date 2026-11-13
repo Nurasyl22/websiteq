@@ -76,6 +76,65 @@ async function ask(provider, prompt, task, history = [], cfg = EFFORTS.medium) {
   } finally { clearTimeout(timeout); }
 }
 
+export async function generateAIStream(prompt, task = 'chat', history = [], effort = 'medium', onDelta = () => {}) {
+  const list = providers();
+  if (!list.length) throw Object.assign(new Error('Шешен AI қазір қолжетімсіз.'), { status: 503 });
+  const level = EFFORTS[effort] ? effort : 'medium';
+  const cfg = EFFORTS[level];
+  const taskText = (TASKS[task] || TASKS.chat) + '\n' + cfg.style;
+  const memory = cfg.history > 0 ? history.slice(-cfg.history) : [];
+  const errors = [];
+  for (const provider of list) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), cfg.timeout);
+      try {
+        const response = await fetch(provider.url, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + provider.key },
+          body: JSON.stringify({
+            model: provider.model,
+            messages: [{ role: 'system', content: SYSTEM + '\n' + taskText }, ...memory, { role: 'user', content: prompt }],
+            temperature: cfg.temperature,
+            max_tokens: cfg.maxTokens,
+            stream: true
+          })
+        });
+        if (!response.ok || !response.body) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(provider.name + ' HTTP ' + response.status + ': ' + (data?.error?.message || 'сұрау орындалмады'));
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let answer = '';
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const payload = trimmed.slice(5).trim();
+            if (!payload || payload === '[DONE]') continue;
+            try {
+              const parsed = JSON.parse(payload);
+              const delta = parsed?.choices?.[0]?.delta?.content || '';
+              if (delta) { answer += delta; onDelta(delta); }
+            } catch { /* бөлінген жол — келесі пакетте */ }
+          }
+        }
+        if (!answer.trim()) throw new Error(provider.name + ': бос жауап');
+        return { answer: sanitize(answer), effort: level };
+      } finally { clearTimeout(timeout); }
+    } catch (error) { errors.push(provider.model + ': ' + error.message); console.error('[AI stream]', provider.model, error.message); }
+  }
+  throw Object.assign(new Error('Шешен AI қазір бос емес. Біраздан кейін қайталап көріңіз.'), { status: 503 });
+}
+
 export async function generateAI(prompt, task = 'chat', history = [], effort = 'medium') {
   const list = providers();
   if (!list.length) {

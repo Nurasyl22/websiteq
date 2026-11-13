@@ -45,7 +45,38 @@
   };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmt = text => esc(text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const inlineMd = text => text
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+
+  const fmt = text => {
+    const lines = esc(text).split('\n');
+    let html = '';
+    let list = null;
+    const close = () => { if (list) { html += '</' + list + '>'; list = null; } };
+    for (const raw of lines) {
+      const line = raw.trim();
+      if (!line) { close(); continue; }
+      if (/^###\s+/.test(line)) { close(); html += '<h4>' + inlineMd(line.replace(/^###\s+/, '')) + '</h4>'; continue; }
+      if (/^#{1,2}\s+/.test(line)) { close(); html += '<h3>' + inlineMd(line.replace(/^#{1,2}\s+/, '')) + '</h3>'; continue; }
+      if (/^[-*•]\s+/.test(line)) {
+        if (list !== 'ul') { close(); html += '<ul>'; list = 'ul'; }
+        html += '<li>' + inlineMd(line.replace(/^[-*•]\s+/, '')) + '</li>';
+        continue;
+      }
+      if (/^\d+[.)]\s+/.test(line)) {
+        if (list !== 'ol') { close(); html += '<ol>'; list = 'ol'; }
+        html += '<li>' + inlineMd(line.replace(/^\d+[.)]\s+/, '')) + '</li>';
+        continue;
+      }
+      if (/^---+$/.test(line)) { close(); html += '<hr>'; continue; }
+      close();
+      html += '<p>' + inlineMd(line) + '</p>';
+    }
+    close();
+    return html;
+  };
 
   let chats = load();
   let currentId = (() => { try { return localStorage.getItem(CURRENT) || null; } catch { return null; } })();
@@ -107,7 +138,7 @@
     }
     const box = document.createElement('div');
     box.className = 'ai-bubble';
-    box.innerHTML = typing ? '<span class="ai-dots"><i></i><i></i><i></i></span>' : fmt(text);
+    box.innerHTML = typing ? '<span class="ai-dots"><i></i><i></i><i></i></span>' : (role === 'user' ? esc(text) : fmt(text));
     row.append(box);
     thread.append(row);
     thread.scrollTop = thread.scrollHeight;
@@ -171,13 +202,39 @@
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, task: mode.value, effort: effort.value, history })
+        body: JSON.stringify({ prompt, task: mode.value, effort: effort.value, history, stream: true })
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || 'Қате болды. Қайталап көріңіз.');
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.message || 'Қате болды. Қайталап көріңіз.');
+      }
       bot.parentElement.classList.remove('is-typing');
-      bot.innerHTML = fmt(data.answer);
-      chat.messages.push({ role: 'bot', text: data.answer });
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let answer = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split('\n\n');
+        buffer = events.pop() || '';
+        for (const part of events) {
+          const line = part.trim();
+          if (!line.startsWith('data:')) continue;
+          let payload;
+          try { payload = JSON.parse(line.slice(5).trim()); } catch { continue; }
+          if (payload.error) throw new Error(payload.error);
+          if (payload.delta) {
+            answer += payload.delta;
+            bot.innerHTML = fmt(answer);
+            thread.scrollTop = thread.scrollHeight;
+          }
+        }
+      }
+      if (!answer.trim()) throw new Error('Бос жауап келді. Қайталап көріңіз.');
+      bot.innerHTML = fmt(answer);
+      chat.messages.push({ role: 'bot', text: answer });
     } catch (error) {
       bot.parentElement.classList.remove('is-typing');
       bot.parentElement.classList.add('err');

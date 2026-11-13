@@ -8,7 +8,7 @@ import { randomBytes, randomInt, createHmac, timingSafeEqual, scrypt as scryptCa
 import { promisify } from 'node:util';
 import { OAuth2Client } from 'google-auth-library';
 import pg from 'pg';
-import { generateAI, aiProviderStatus, isAboutSelf, SELF_ANSWER, EFFORT_LEVELS } from './ai-service.js';
+import { generateAI, generateAIStream, aiProviderStatus, isAboutSelf, SELF_ANSWER, EFFORT_LEVELS } from './ai-service.js';
 
 const { Pool } = pg;
 
@@ -499,7 +499,26 @@ const server = createServer(async (req, res) => {
         ? body.history.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
             .slice(-8).map(m => ({ role: m.role, content: m.content.trim().slice(0, 2000) }))
         : [];
-      if (isAboutSelf(prompt)) return json(res, 200, { answer: SELF_ANSWER });
+      const stream = body.stream === true;
+      if (isAboutSelf(prompt)) {
+        if (!stream) return json(res, 200, { answer: SELF_ANSWER });
+        res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+        res.write('data: ' + JSON.stringify({ delta: SELF_ANSWER }) + '\n\n');
+        res.write('data: ' + JSON.stringify({ done: true, effort }) + '\n\n');
+        return res.end();
+      }
+      if (stream) {
+        res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+        try {
+          const result = await generateAIStream(prompt, task, history, effort, delta => {
+            res.write('data: ' + JSON.stringify({ delta }) + '\n\n');
+          });
+          res.write('data: ' + JSON.stringify({ done: true, effort: result.effort }) + '\n\n');
+        } catch (error) {
+          res.write('data: ' + JSON.stringify({ error: error.message || 'Қате болды.' }) + '\n\n');
+        }
+        return res.end();
+      }
       const result = await generateAI(prompt, task, history, effort);
       return json(res, 200, { answer: result.answer, effort: result.effort });
     }
