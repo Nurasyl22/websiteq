@@ -735,6 +735,44 @@ const server = createServer(async (req, res) => {
       }).filter(Boolean).sort((a, b) => b.xp - a.xp);
       return json(res, 200, { code, name: klass.name, members });
     }
+    if (req.method === 'GET' && url.pathname === '/api/auth/state') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Деректерді алу үшін жүйеге кіріңіз.' });
+      return json(res, 200, { prefs: user.prefs || {}, chats: user.chats || [] });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/auth/state') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Деректерді сақтау үшін жүйеге кіріңіз.' });
+      const body = await readBody(req);
+      if (body.prefs && typeof body.prefs === 'object') {
+        const source = body.prefs;
+        const prefs = {};
+        if (['light', 'dark'].includes(source.theme)) prefs.theme = source.theme;
+        if (['kk', 'ru', 'en'].includes(source.lang)) prefs.lang = source.lang;
+        if (['on', 'off'].includes(source.sound)) prefs.sound = source.sound;
+        if (['low', 'medium', 'high'].includes(source.aiEffort)) prefs.aiEffort = source.aiEffort;
+        if (Array.isArray(source.savedWords)) {
+          prefs.savedWords = source.savedWords
+            .filter(word => typeof word === 'string')
+            .slice(0, 200)
+            .map(word => word.slice(0, 200));
+        }
+        user.prefs = Object.assign(user.prefs || {}, prefs);
+      }
+      if (Array.isArray(body.chats)) {
+        user.chats = body.chats.slice(0, 30).map(chat => ({
+          id: String(chat.id || '').slice(0, 40),
+          title: String(chat.title || '').slice(0, 80),
+          updatedAt: Number(chat.updatedAt) || Date.now(),
+          messages: (Array.isArray(chat.messages) ? chat.messages : []).slice(-100).map(message => ({
+            role: message && message.role === 'user' ? 'user' : 'bot',
+            text: String((message && message.text) || '').slice(0, 5000)
+          }))
+        })).filter(chat => chat.id);
+      }
+      await saveUsers();
+      return json(res, 200, { saved: true });
+    }
     if (req.method === 'GET' && url.pathname === '/api/auth/profile') {
       const user = getSession(req);
       if (!user) return json(res, 401, { message: 'Профильді көру үшін жүйеге кіріңіз.' });
@@ -978,7 +1016,9 @@ const server = createServer(async (req, res) => {
         return json(res, 401, { message: 'Gmail немесе пароль қате.' });
       }
       loginAttempts.delete(ip); emailAttempts.delete(email);
-      return json(res, 200, { authenticated: true }, { 'Set-Cookie': cookieOptions(sessionFor(user), Math.floor(SESSION_MS / 1000)) });
+      const remember = body.remember === true;
+      const sessionMs = remember ? SESSION_MS * 3 : SESSION_MS;
+      return json(res, 200, { authenticated: true }, { 'Set-Cookie': cookieOptions(sessionFor(user), Math.floor(sessionMs / 1000)) });
     }
     if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') {
       const body = await readBody(req);

@@ -10,7 +10,7 @@ function updateSaved(){const list=saved(),n=document.querySelector('.saved-count
 updateSaved();
 const quote=$('#dailyQuote');if(quote){const q=quotes[Math.floor(Date.now()/86400000)%quotes.length];quote.textContent=`«${q[0]}»`;const a=$('#dailyAuthor');if(a)a.textContent=q[1]}
 const stats=$('#learningCount');if(stats){let x={runs:0,best:0};try{x=JSON.parse(localStorage.getItem('sheshenLearning')||'{"runs":0,"best":0}')}catch{}stats.textContent=x.runs;const level=$('#learningLevel');if(level)level.textContent=`${x.level||'Шәкірт'} деңгейі`;const line=$('#learningSummary');if(line)line.textContent=x.runs?`Ойын саны: ${x.runs} · Үздік ұпай: ${x.best}/10 · Жинаған ұпай: ${x.xp||0}`:'Ойынды аяқтап, біліміңді тексер.'}
-function toggleTheme(){const dark=root.dataset.theme==='dark';root.dataset.theme=dark?'light':'dark';localStorage.setItem('sheshenTheme',root.dataset.theme)}
+function toggleTheme(){const dark=root.dataset.theme==='dark';root.dataset.theme=dark?'light':'dark';localStorage.setItem('sheshenTheme',root.dataset.theme);window.SheshenState?.savePrefs({theme:root.dataset.theme})}
 const savedTheme=localStorage.getItem('sheshenTheme');if(savedTheme)root.dataset.theme=savedTheme;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b){const t=b.dataset.tool;if(t==='theme')toggleTheme();if(t==='saved'){updateSaved();dlg.showModal()}return}
 const save=e.target.closest('[data-save-word]');if(save){const list=saved(),word=save.dataset.saveWord,idx=list.findIndex(x=>x.word===word);if(idx>=0)list.splice(idx,1);else list.push({word,author:save.dataset.saveAuthor});writeSaved(list);updateSaved();save.classList.toggle('is-saved',idx<0);save.textContent=idx<0?'♥ Сақталды':'♡ Сақтау';return}

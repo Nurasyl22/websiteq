@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   const googleStep = document.querySelector('#googleStep');
   if (!googleStep) return;
 
@@ -76,6 +76,8 @@
           showMessage('Аккаунтыңыз бұрын тіркелген. Жаңа пароль орнатыңыз.');
         } else {
           document.querySelector('#loginEmail').textContent = gmail;
+          const usernameField = document.querySelector('#loginUsername');
+          if (usernameField) usernameField.value = gmail;
           loginForm.hidden = false;
           showMessage('Бұл Gmail бұрын тіркелген. Парольмен кіріңіз.');
           document.querySelector('#loginPassword').focus();
@@ -124,7 +126,7 @@
     button.disabled = true;
     showMessage('Кіріп жатырсыз…');
     try {
-      await request('/api/auth/login', { email: gmail, password: document.querySelector('#loginPassword').value });
+      await request('/api/auth/login', { email: gmail, password: document.querySelector('#loginPassword').value, remember: document.querySelector('#rememberMe')?.checked !== false });
       location.replace('/index.html');
     } catch (error) { showMessage(error.message, true); }
     finally { button.disabled = false; }

@@ -38,6 +38,7 @@
   const persist = () => {
     try {
       localStorage.setItem(STORE, JSON.stringify(chats.slice(0, MAX_CHATS)));
+      window.SheshenState?.saveChats(chats.slice(0, MAX_CHATS));
       if (currentId) localStorage.setItem(CURRENT, currentId);
       else localStorage.removeItem(CURRENT);
     } catch { /* localStorage қолжетімсіз */ }
@@ -246,16 +247,30 @@
   } catch { /* ignore */ }
   showEffort();
 
-  renderHistory();
-  renderMessages();
-
-  const q = new URLSearchParams(location.search).get('q');
-  if (q) {
-    try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
-    currentId = null;
-    persist();
-    renderMessages();
+  const init = async () => {
+    if (window.SheshenState) {
+      await window.SheshenState.ready;
+      if (Array.isArray(window.SheshenState.chats) && window.SheshenState.chats.length) {
+        chats = window.SheshenState.chats;
+      } else if (chats.length) {
+        window.SheshenState.saveChats(chats);
+      }
+    }
+    if (!currentId && chats.length) {
+      currentId = [...chats].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0].id;
+      persist();
+    }
     renderHistory();
-    ask(q.slice(0, 5000));
-  }
+    renderMessages();
+    const q = new URLSearchParams(location.search).get('q');
+    if (q) {
+      try { history.replaceState(null, '', location.pathname); } catch { /* ignore */ }
+      currentId = null;
+      persist();
+      renderMessages();
+      renderHistory();
+      ask(q.slice(0, 5000));
+    }
+  };
+  init();
 })();

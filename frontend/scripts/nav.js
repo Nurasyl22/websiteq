@@ -67,6 +67,7 @@
       on = !on;
       try {
         localStorage.setItem('sheshenSound', on ? 'on' : 'off');
+      window.SheshenState?.savePrefs({ sound: on ? 'on' : 'off' });
       } catch {
         /* localStorage қолжетімсіз болса да дыбыс күйі жұмыс істей береді */
       }
@@ -108,7 +109,7 @@
       b.type = 'button';
       b.dataset.lang = code;
       b.textContent = code.toUpperCase();
-      b.addEventListener('click', () => { lang = code; try { localStorage.setItem('sheshenLang', code); } catch {} apply(); });
+      b.addEventListener('click', () => { lang = code; try { localStorage.setItem('sheshenLang', code); } catch {} window.SheshenState?.savePrefs({ lang: code }); apply(); });
       box.append(b);
     });
     foot.append(box);

@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="kk">
 <head>
   <meta charset="utf-8">
@@ -28,11 +28,11 @@
         <p id="googleHint" class="google-hint" role="status"></p>
       </div>
 
-      <form id="loginForm" class="auth-form" hidden novalidate>
+      <form id="loginForm" class="auth-form" hidden novalidate><input id="loginUsername" name="username" type="email" autocomplete="username" class="auth-username" tabindex="-1" aria-hidden="true">
         <div class="account-found"><span aria-hidden="true">✓</span><div><strong>Аккаунт табылды</strong><small id="loginEmail"></small></div></div>
         <label for="loginPassword">Пароль</label>
         <input id="loginPassword" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" placeholder="Пароліңізді енгізіңіз" required>
-        <button class="login-submit" type="submit">Кіру <span aria-hidden="true">→</span></button>
+        <label class="remember-row"><input id="rememberMe" type="checkbox" checked> <span>Мені есте сақта (90 күн)</span></label><button class="login-submit" type="submit">Кіру <span aria-hidden="true">→</span></button>
         <button id="forgotPassword" class="login-back" type="button">Парольді ұмыттыңыз ба?</button>
       </form>
 
