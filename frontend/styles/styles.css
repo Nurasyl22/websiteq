@@ -448,3 +448,8 @@ img.av-photo{display:block;object-fit:cover;object-position:50% 16%;background:v
 
 .figure-credit{margin:2px 4px 18px;color:var(--mut);font-size:12.5px;line-height:1.6}
 .figure-credit a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+
+
+/* Тұлға бетіндегі сурет толық көрінеді (қиылып қалмайды) */
+.profile-photo{display:block;width:auto;height:auto;aspect-ratio:auto;max-width:min(100%,340px);max-height:min(46vh,360px);object-fit:contain;margin:0 auto;border:2px solid #e0b5528c;border-radius:18px;background:#0f1f3a;box-shadow:0 16px 36px #00000059}
+@media (max-width:600px){.profile-photo{max-width:min(100%,260px);max-height:300px}}
