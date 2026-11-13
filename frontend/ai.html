@@ -1,9 +1,77 @@
-<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Қазақтың шешендік сөздері: билер мен жыраулардың асыл сөзі, 50 тұлға, танымдық ойындар және AI көмекші."><meta name="theme-color" content="#0f2a52"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icons/favicon.svg"><link rel="apple-touch-icon" href="/icons/icon-192.png"><meta property="og:type" content="website"><meta property="og:locale" content="kk_KZ"><meta property="og:title" content="AI шешендік көмекші — Шешен сөз"><meta property="og:description" content="Қазақтың шешендік сөздері: билер мен жыраулардың асыл сөзі, 50 тұлға, танымдық ойындар және AI көмекші."><meta property="og:image" content="https://zhaik.xyz/icons/og-image.png"><meta name="twitter:card" content="summary_large_image"><title>AI шешендік көмекші — Шешен сөз</title><link rel="stylesheet" href="styles/styles.css"><style>
-.ai-wrap{max-width:980px;margin:36px auto;padding:20px}.ai-hero{text-align:center;padding:28px 12px}.ai-hero h1{font-size:clamp(28px,5vw,46px);margin:8px}.ai-panel{background:var(--card,rgba(255,255,255,.06));border:1px solid var(--line,rgba(255,255,255,.15));border-radius:20px;padding:20px}.ai-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.ai-tools button,.ai-send{border:1px solid var(--line,rgba(255,255,255,.2));border-radius:999px;padding:10px 15px;cursor:pointer;background:transparent;color:inherit}.ai-tools button.active,.ai-send{background:var(--accent,#167c63);color:white}.ai-question{width:100%;min-height:120px;resize:vertical;border-radius:14px;padding:14px;background:transparent;color:inherit;border:1px solid var(--line,rgba(255,255,255,.2));font:inherit}.ai-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;flex-wrap:wrap}.ai-answer{white-space:pre-wrap;line-height:1.75;margin-top:18px;padding:18px;border-radius:14px;background:rgba(127,127,127,.09);min-height:80px}.ai-status{font-size:13px;opacity:.75}.ai-send:disabled{opacity:.5;cursor:wait}.ai-shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.ai-shortcuts button{border:1px solid var(--line,rgba(255,255,255,.2));border-radius:12px;padding:8px 12px;background:transparent;color:inherit;cursor:pointer}
-</style></head><body><nav><a class="logo" href="index.html">📜 Шешен сөз</a><div id="lk"><a href="index.html">Басты бет</a><a href="ne.html">Шешендік сөз не?</a><a href="tarih.html">Тарихы</a><a href="turler.html">Түрлері</a><a href="tulga.html">Тұлғалар</a><a href="jinak.html">Сөздер жинағы</a><a href="oyin.html">Ойын</a><a href="ai.html" class="act">AI көмекші</a></div><a class="progress-nav-button" href="/progress.html">📈 Үлгерім</a><a class="profile-nav-button" href="/profile.html">👤 Профиль</a></nav><div class="orn"></div>
-<main class="ai-wrap"><header class="ai-hero"><span>✨ ТЕГІН AI ЖАТТЫҚТЫРУШЫ</span><h1>AI шешендік көмекші</h1><p>Сұрақ қой, пікірталасқа дайындал, сөзіңді жақсарт немесе эссе құрастыр.</p><p id="providerStatus" class="ai-status">AI сервистері тексерілуде…</p></header><section class="ai-panel"><div class="ai-tools" id="taskButtons"><button class="active" data-task="chat">💬 Сұрақ-жауап</button><button data-task="coach">🎤 Сөзімді бағалау</button><button data-task="debate">⚖️ Пікірталас</button><button data-task="essay">✍️ Эссе</button><button data-task="quiz">🧠 Тест құрастыру</button><button data-task="explain">📚 Түсіндіру</button></div><div class="ai-shortcuts"><button data-prompt="Шешендік өнер деген не? Қарапайым мысалмен түсіндір.">Шешендік өнер деген не?</button><button data-prompt="«Білімді ұрпақ — ел болашағы» тақырыбына пікірталасқа дәлелдер дайында.">Пікірталасқа дайындалу</button><button data-prompt="Төле би, Қазыбек би және Әйтеке бидің шешендік ерекшеліктерін салыстыр.">Үш биді салыстыру</button></div><textarea id="prompt" class="ai-question" maxlength="5000" placeholder="Сұрағыңды осында жаз..."></textarea><div class="ai-actions"><span class="ai-status">Бір минутта 8 сұрауға дейін. Тегін API лимиттері провайдерге байланысты.</span><button id="send" class="ai-send">Жауап алу →</button></div><div id="answer" class="ai-answer" aria-live="polite">Сәлем! Мен қазақ тіліндегі шешендік өнер бойынша көмекшіңмін. Қандай сұрағың бар?</div></section></main><div class="orn"></div><footer>Шешен сөз — шешендік өнерді үйрену платформасы</footer>
+<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Қазақтың шешендік сөздері: билер мен жыраулардың асыл сөзі, 50 тұлға, танымдық ойындар және AI көмекші."><meta name="theme-color" content="#0f2a52"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icons/favicon.svg"><link rel="apple-touch-icon" href="/icons/icon-192.png"><meta property="og:type" content="website"><meta property="og:locale" content="kk_KZ"><meta property="og:title" content="Шешен AI — шешендік өнер көмекшісі"><meta property="og:description" content="Қазақтың шешендік сөздері: билер мен жыраулардың асыл сөзі, 50 тұлға, танымдық ойындар және AI көмекші."><meta property="og:image" content="https://zhaik.xyz/icons/og-image.png"><meta name="twitter:card" content="summary_large_image"><title>Шешен AI — шешендік өнер көмекшісі</title><link rel="stylesheet" href="styles/styles.css"><style>
+body.ai-page{min-height:100vh;display:flex;flex-direction:column}
+.ai-app{flex:1;display:flex;flex-direction:column;max-width:860px;width:100%;margin:0 auto;padding:0 16px 20px;box-sizing:border-box}
+.ai-top{display:flex;justify-content:flex-end;padding:14px 0 0}
+.ai-new{border:1px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;font:inherit;font-size:13px}
+.ai-new:hover{border-color:var(--gold)}
+.ai-welcome{text-align:center;margin:clamp(24px,9vh,90px) 0 24px}
+.ai-spark{font-size:34px;color:var(--gold)}
+.ai-welcome h1{font-family:'Noto Serif',serif;font-size:clamp(30px,5.5vw,48px);margin:6px 0 10px;color:var(--ink)}
+.ai-about{max-width:560px;margin:0 auto;color:var(--mut);line-height:1.6;font-size:15px}
+.ai-thread{display:flex;flex-direction:column;gap:18px;padding:18px 0 8px}
+.ai-msg{display:flex;gap:10px;max-width:100%}
+.ai-msg.user{justify-content:flex-end}
+.ai-bubble{padding:12px 16px;border-radius:18px;line-height:1.7;white-space:pre-wrap;word-wrap:break-word;max-width:min(100%,680px);font-size:15.5px}
+.ai-msg.user .ai-bubble{background:var(--blue);color:#fff;border-bottom-right-radius:6px}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .ai-msg.user .ai-bubble{background:#2a4a85}}
+.ai-msg.bot .ai-bubble{background:var(--sf);border:1px solid var(--ln);color:var(--ink);border-bottom-left-radius:6px}
+.ai-avatar{flex:0 0 34px;height:34px;border-radius:50%;background:var(--blue);color:var(--gold);display:grid;place-items:center;font-size:16px}
+.ai-msg.err .ai-bubble{border-color:var(--bad);color:var(--bad)}
+.ai-typing{display:inline-flex;gap:4px}.ai-typing i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:aib 1.2s infinite}.ai-typing i:nth-child(2){animation-delay:.15s}.ai-typing i:nth-child(3){animation-delay:.3s}
+@keyframes aib{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.ai-dock{position:sticky;bottom:0;margin-top:auto;padding-top:12px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.ai-composer{background:var(--sf);border:1px solid var(--ln);border-radius:22px;padding:12px 14px 10px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.ai-composer:focus-within{border-color:var(--gold)}
+.ai-composer textarea{width:100%;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:16px;line-height:1.5;max-height:200px;min-height:28px}
+.ai-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.ai-mode{border:1px solid var(--ln);background:transparent;color:var(--ink);border-radius:999px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;max-width:60%}
+.ai-send{width:38px;height:38px;border-radius:50%;border:0;background:var(--gold);color:#15233f;font-size:18px;font-weight:700;cursor:pointer;display:grid;place-items:center}
+.ai-send:disabled{opacity:.4;cursor:default}
+.ai-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.ai-chips button{border:1px solid var(--ln);background:var(--sf);color:var(--ink);border-radius:999px;padding:9px 14px;font:inherit;font-size:13.5px;cursor:pointer}
+.ai-chips button:hover{border-color:var(--gold)}
+.ai-note{text-align:center;color:var(--mut);font-size:12px;margin:8px 0 0}
+</style></head><body class="ai-page"><nav><a class="logo" href="index.html">📜 Шешен сөз</a><div id="lk"><a href="index.html">Басты бет</a><a href="ne.html">Шешендік сөз не?</a><a href="tarih.html">Тарихы</a><a href="turler.html">Түрлері</a><a href="tulga.html">Тұлғалар</a><a href="jinak.html">Сөздер жинағы</a><a href="oyin.html">Ойын</a><a href="derek.html">Әдебиеттер</a></div><a class="ai-nav-button is-current" href="ai.html">✨ Шешен AI</a><a class="progress-nav-button" href="/progress.html">📈 Үлгерім</a><a class="profile-nav-button" href="/profile.html">👤 Профиль</a></nav><div class="orn"></div>
+<main class="ai-app">
+<div class="ai-top"><button class="ai-new" id="newChat" type="button" hidden>＋ Жаңа чат</button></div>
+<section class="ai-welcome" id="welcome">
+<div class="ai-spark" aria-hidden="true">✦</div>
+<h1>Шешен AI</h1>
+<p class="ai-about">Қазақтың шешендік өнері бойынша көмекшің: билер мен жыраулар, пікірталас, сөз бен эссе жазу, сөйлеу мәдениеті. Сұрақ қой — қазақша жауап береді.</p>
+</section>
+<div class="ai-thread" id="thread" aria-live="polite"></div>
+<div class="ai-dock">
+<div class="ai-composer">
+<textarea id="prompt" rows="1" maxlength="5000" placeholder="Шешен AI-ға жаз…"></textarea>
+<div class="ai-bar">
+<select id="mode" class="ai-mode" aria-label="Режим"><option value="chat">💬 Сұрақ-жауап</option><option value="coach">🎤 Сөзімді бағалау</option><option value="debate">⚖️ Пікірталас</option><option value="essay">✍️ Эссе</option><option value="quiz">🧠 Тест құрастыру</option><option value="explain">📚 Түсіндіру</option></select>
+<button class="ai-send" id="send" type="button" aria-label="Жіберу">↑</button>
+</div></div>
+<div class="ai-chips" id="chips"><button type="button" data-prompt="Шешендік өнер деген не? Қарапайым мысалмен түсіндір.">Шешендік өнер деген не?</button><button type="button" data-prompt="«Білімді ұрпақ — ел болашағы» тақырыбына пікірталасқа дәлелдер дайында." data-mode="debate">Пікірталасқа дайындалу</button><button type="button" data-prompt="Төле би, Қазыбек би және Әйтеке бидің шешендік ерекшеліктерін салыстыр.">Үш биді салыстыру</button></div>
+<p class="ai-note">Шешен AI қателесуі мүмкін. Маңызды деректерді дереккөзден тексеріңіз.</p>
+</div>
+</main>
 <script>
-(async()=>{try{const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const s=await r.json();if(!s.authenticated){location.replace('/login.html');return}const st=await fetch('/api/ai/status',{credentials:'same-origin'});const d=await st.json();document.querySelector('#providerStatus').textContent=d.providers?.length?'Қосылған тегін AI сервистері: '+d.providers.map(x=>x.name).join(', '):'AI API кілті әлі қосылмаған.'}catch{document.querySelector('#providerStatus').textContent='Сервермен байланыс жоқ.'}})();
-let task='chat',history=[];document.querySelectorAll('[data-task]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-task]').forEach(x=>x.classList.remove('active'));b.classList.add('active');task=b.dataset.task;history=[]}));document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{document.querySelector('#prompt').value=b.dataset.prompt;document.querySelector('#prompt').focus()}));
-document.querySelector('#send').addEventListener('click',async()=>{const prompt=document.querySelector('#prompt').value.trim(),btn=document.querySelector('#send'),out=document.querySelector('#answer');if(!prompt){out.textContent='Алдымен сұрағыңды жаз.';return}btn.disabled=true;btn.textContent='Ойланып жатыр…';out.textContent='AI жауабы дайындалып жатыр…';try{const r=await fetch('/api/ai/chat',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,task,history})});const d=await r.json();if(!r.ok)throw Error(d.message||'Қате');history.push({role:'user',content:prompt},{role:'assistant',content:d.answer});history=history.slice(-8);out.textContent=d.answer+'\n\n— '+d.provider+' арқылы жауап берілді'}catch(e){out.textContent=e.message}finally{btn.disabled=false;btn.textContent='Жауап алу →'}});
+(async()=>{try{const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const s=await r.json();if(!s.authenticated)location.replace('/login.html')}catch{}})();
+const $=id=>document.getElementById(id),thread=$('thread'),input=$('prompt'),send=$('send'),mode=$('mode');
+let history=[],busy=false;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+function add(role,html,cls=''){const m=document.createElement('div');m.className='ai-msg '+role+' '+cls;if(role==='bot')m.innerHTML='<div class="ai-avatar" aria-hidden="true">✦</div>';const b=document.createElement('div');b.className='ai-bubble';b.innerHTML=html;m.append(b);thread.append(m);m.scrollIntoView({block:'end',behavior:'smooth'});return b}
+function started(){$('welcome').hidden=true;$('chips').hidden=true;$('newChat').hidden=false}
+function grow(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,200)+'px'}
+input.addEventListener('input',grow);
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}});
+send.addEventListener('click',()=>ask());
+mode.addEventListener('change',()=>{history=[]});
+document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.mode){mode.value=b.dataset.mode;history=[]}input.value=b.dataset.prompt;grow();ask()}));
+$('newChat').addEventListener('click',()=>{history=[];thread.innerHTML='';$('welcome').hidden=false;$('chips').hidden=false;$('newChat').hidden=true;input.focus()});
+async function ask(text){const prompt=(text||input.value).trim();if(!prompt||busy)return;busy=true;send.disabled=true;started();input.value='';grow();
+add('user',esc(prompt));const bot=add('bot','<span class="ai-typing"><i></i><i></i><i></i></span>');
+try{const r=await fetch('/api/ai/chat',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,task:mode.value,history})});
+const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.message||'Қате болды. Қайталап көріңіз.');
+bot.innerHTML=fmt(d.answer);history.push({role:'user',content:prompt},{role:'assistant',content:d.answer});history=history.slice(-8)}
+catch(e){bot.parentElement.classList.add('err');bot.textContent=e.message}
+finally{busy=false;send.disabled=false;input.focus();bot.scrollIntoView({block:'end',behavior:'smooth'})}}
+const q=new URLSearchParams(location.search).get('q');if(q){history.replaceState?.(null,'',location.pathname);ask(q.slice(0,5000))}
 </script></body></html>

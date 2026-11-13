@@ -8,7 +8,7 @@ import { randomBytes, randomInt, createHmac, timingSafeEqual, scrypt as scryptCa
 import { promisify } from 'node:util';
 import { OAuth2Client } from 'google-auth-library';
 import pg from 'pg';
-import { generateAI, aiProviderStatus } from './ai-service.js';
+import { generateAI, aiProviderStatus, isAboutSelf, SELF_ANSWER } from './ai-service.js';
 
 const { Pool } = pg;
 
@@ -440,7 +440,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/ai/status') {
       const user = getSession(req);
       if (!user) return json(res, 401, { message: 'AI көмекшіні пайдалану үшін жүйеге кіріңіз.' });
-      return json(res, 200, { providers: aiProviderStatus(), freeTier: true });
+      return json(res, 200, { ready: aiProviderStatus().length > 0 });
     }
     if (req.method === 'POST' && url.pathname === '/api/ai/chat') {
       const user = getSession(req);
@@ -459,8 +459,9 @@ const server = createServer(async (req, res) => {
         ? body.history.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
             .slice(-8).map(m => ({ role: m.role, content: m.content.trim().slice(0, 2000) }))
         : [];
+      if (isAboutSelf(prompt)) return json(res, 200, { answer: SELF_ANSWER });
       const result = await generateAI(prompt, task, history);
-      return json(res, 200, { answer: result.answer, provider: result.provider });
+      return json(res, 200, { answer: result.answer });
     }
     if (req.method === 'GET' && url.pathname === '/api/auth/session') {
       const user = getSession(req);
