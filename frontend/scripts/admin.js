@@ -1,19 +1,52 @@
 (() => {
- const $=s=>document.querySelector(s), status=$('#status'), dashboard=$('#dashboard'), tbody=$('#users'), dialog=$('#userDialog');
- let users=[], data={}, adminEmail='';
- const toast=(msg,bad=false)=>{const el=$('#toast');el.textContent=msg;el.className=bad?'bad':'show';clearTimeout(toast.t);toast.t=setTimeout(()=>el.className='',3500)};
- async function api(url,opt={}){const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opt,headers:{...(opt.body?{'Content-Type':'application/json'}:{}),...(opt.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.message||`HTTP ${r.status}`);return j}
- const date=v=>v?new Date(v).toLocaleDateString('kk-KZ'):'—';
- function stats(){ $('#totalUsers').textContent=users.length;$('#totalXp').textContent=users.reduce((n,u)=>n+(+u.xp||0),0).toLocaleString('kk-KZ');$('#totalQuizzes').textContent=users.reduce((n,u)=>n+(+u.runs||0),0).toLocaleString('kk-KZ');$('#totalQuestions').textContent=data.gameQuestions.length; }
- function render(){const q=$('#search').value.trim().toLowerCase();const list=users.filter(u=>(u.name+' '+u.email).toLowerCase().includes(q));tbody.replaceChildren();for(const u of list){const tr=document.createElement('tr');for(const v of [u.name,u.email,u.xp,u.runs,`${u.best}/10`,u.streak,date(u.createdAt)]){const td=document.createElement('td');td.textContent=v??'—';tr.append(td)}const td=document.createElement('td'), edit=document.createElement('button'), del=document.createElement('button');edit.textContent='Өңдеу';edit.onclick=()=>openEdit(u);del.textContent='Жою';del.className='danger';del.disabled=u.email.toLowerCase()===adminEmail;del.onclick=()=>removeUser(u);td.append(edit,del);tr.append(td);tbody.append(tr)}$('#empty').hidden=list.length>0;stats()}
- function openEdit(u){$('#editId').value=u.id;$('#editTitle').textContent=u.email;$('#editName').value=u.name==='Аты көрсетілмеген'?'':u.name;$('#editXp').value=u.xp;$('#editRuns').value=u.runs;$('#editBest').value=u.best;$('#editStreak').value=u.streak;$('#formError').textContent='';dialog.showModal()}
- async function removeUser(u){if(!confirm(`${u.email} аккаунтын толығымен жоясыз ба? Бұл әрекет қайтарылмайды.`))return;try{await api('/api/admin/users/'+encodeURIComponent(u.id),{method:'DELETE'});users=users.filter(x=>x.id!==u.id);render();toast('Аккаунт жойылды.')}catch(e){toast(e.message,true)}}
- function tab(name){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('is-active',b.dataset.tab===name));document.querySelectorAll('.admin-panel').forEach(p=>p.classList.toggle('is-active',p.id==='panel-'+name))}
- async function init(){const session=await api('/api/auth/session');if(!session.authenticated||!session.isAdmin)throw Error('Әкімші аккаунтымен кіріңіз. Render Environment ішіндегі ADMIN_EMAILS мәнін тексеріңіз.');adminEmail=(session.email||'').toLowerCase();const [o,c]=await Promise.all([api('/api/admin/overview'),api('/api/admin/content')]);users=o.users||[];data=c;$('#questionsJson').value=JSON.stringify(data.gameQuestions,null,2);$('#answersJson').value=JSON.stringify(data.gameAnswers,null,2);$('#wordGamesJson').value=JSON.stringify(data.wordGames,null,2);render();status.hidden=true;dashboard.hidden=false}
- $('#search').addEventListener('input',render);document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
- document.querySelectorAll('[data-format]').forEach(b=>b.onclick=()=>{const f=$('#'+b.dataset.format);try{f.value=JSON.stringify(JSON.parse(f.value),null,2);toast('JSON форматталды.')}catch{toast('JSON синтаксисінде қате бар.',true)}});
- document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const key=b.dataset.save,field=key==='gameQuestions'?'questionsJson':key==='gameAnswers'?'answersJson':'wordGamesJson';let value;try{value=JSON.parse($('#'+field).value)}catch{toast('JSON қатесін түзетіңіз.',true);return}b.disabled=true;try{await api('/api/admin/content',{method:'PUT',body:JSON.stringify({[key]:value})});data[key]=value;stats();toast('Өзгерістер Neon базасына сақталды.')}catch(e){toast(e.message,true)}finally{b.disabled=false}});
- $('#userForm').onsubmit=async e=>{e.preventDefault();const id=$('#editId').value,p={name:$('#editName').value,xp:+$('#editXp').value,runs:+$('#editRuns').value,best:+$('#editBest').value,streak:+$('#editStreak').value};try{await api('/api/admin/users/'+encodeURIComponent(id),{method:'PATCH',body:JSON.stringify(p)});const u=users.find(x=>x.id===id);Object.assign(u,p);dialog.close();render();toast('Қолданушы сақталды.')}catch(err){$('#formError').textContent=err.message}};
- $('#cancelEdit').onclick=()=>dialog.close();$('#logout').onclick=async()=>{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{});location.href='/login.html'};
- init().catch(e=>{status.textContent=e.message;status.classList.add('error')});
+  const status = document.querySelector('#status');
+  const dashboard = document.querySelector('#dashboard');
+  const tbody = document.querySelector('#users');
+  const search = document.querySelector('#search');
+  const empty = document.querySelector('#empty');
+  let accounts = [];
+  const formatDate = value => {
+    if (!value) return '—';
+    const date = new Date(value);
+    return Number.isNaN(date.valueOf()) ? '—' : new Intl.DateTimeFormat('kk-KZ', { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
+  };
+  const render = () => {
+    const query = search.value.trim().toLocaleLowerCase('kk');
+    const visible = accounts.filter(account => `${account.name} ${account.email}`.toLocaleLowerCase('kk').includes(query));
+    tbody.replaceChildren();
+    for (const account of visible) {
+      const row = document.createElement('tr');
+      for (const value of [account.name, account.email, account.xp, `${account.runs} / 10`, `${account.best} / 10`, formatDate(account.createdAt)]) {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      tbody.append(row);
+    }
+    empty.hidden = visible.length > 0;
+  };
+  search.addEventListener('input', render);
+  document.querySelector('#logout').addEventListener('click', async () => {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    location.assign('/login.html');
+  });
+  fetch('/api/admin/overview', { credentials: 'same-origin', cache: 'no-store' })
+    .then(async response => {
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || 'Әкімші деректерін жүктеу мүмкін болмады.');
+      return result;
+    })
+    .then(result => {
+      accounts = result.users || [];
+      document.querySelector('#totalUsers').textContent = result.totals?.users ?? accounts.length;
+      document.querySelector('#totalXp').textContent = result.totals?.xp ?? 0;
+      document.querySelector('#totalQuizzes').textContent = result.totals?.quizzes ?? 0;
+      status.hidden = true;
+      dashboard.hidden = false;
+      render();
+    })
+    .catch(error => {
+      status.textContent = error.message;
+      status.classList.add('is-error');
+    });
 })();

@@ -1,3 +1,4 @@
+var escHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P=[
   [
     "Жиренше шешен",
@@ -400,7 +401,7 @@ if($('findCards'))$('findCards').addEventListener('input',renderCards);if($('rol
 function openP(i){if(!dlg)return;const p=P[i];$('dn').innerHTML=av(i)+p[0];$('dt').innerHTML=`<b>Заманы:</b> ${p[1]}<br><b>Өңірі:</b> ${p[2]}<br><b>Өнері:</b> ${p[3]}<br><br>${p[4]}<br><br><b>Белгілі сөзінің мазмұны:</b> ${S[i][1]}`;dlg.showModal()}
 if($('flt')) $('flt').innerHTML='<option value="">Барлық тұлғалар</option>'+P.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');
 function showS(){if(!$('srch')||!$('flt')||!$('sayings'))return;const q=$('srch').value.toLowerCase(),f=$('flt').value,t=$('themeFilter')?.value||'';const topics=['әділдік','туған жер','туған жер','әділдік','ел бірлігі','әділдік','ел бірлігі','әділдік','ел бірлігі','даналық'];const r=S.filter(s=>(f===''||s[0]==f)&&(t===''||topics[s[0]]===t)&&(s[1]+P[s[0]][0]).toLowerCase().includes(q));
-$('sayings').innerHTML=r.length?r.map(s=>`<div class="box"><p class="q">«${s[1]}»</p><button class="speak-word" type="button" data-speak="${s[1]}" aria-label="Сөзді дауыстап оқу">🔊 Тыңдау</button><p class="ctx"><b>${P[s[0]][0]}</b><br>${s[2]}</p><button class="save-word" type="button" data-save-word="${s[1]}" data-save-author="${P[s[0]][0]}" aria-label="Сөзді сақтап қою">♡ Сақтау</button></div>`).join(''):'<p>Ештеңе табылмады. Басқа сөз жазып көріңіз.</p>'}
+$('sayings').innerHTML=r.length?r.map(s=>`<div class="box"><p class="q">«${s[1]}»</p><button class="speak-word" type="button" data-speak="${escHTML(s[1])}" aria-label="Сөзді дауыстап оқу">🔊 Тыңдау</button><p class="ctx"><b>${P[s[0]][0]}</b><br>${s[2]}</p><button class="save-word" type="button" data-save-word="${s[1]}" data-save-author="${P[s[0]][0]}" aria-label="Сөзді сақтап қою">♡ Сақтау</button></div>`).join(''):'<p>Ештеңе табылмады. Басқа сөз жазып көріңіз.</p>'}
 if($('srch')&&$('flt')){$('srch').oninput=$('flt').onchange=showS;if($('themeFilter'))$('themeFilter').onchange=showS;showS();}
 
 let qs=[],n=0,answers=new Map(),quizEventId='',quizAttempt=0;

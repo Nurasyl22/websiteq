@@ -1,1 +1,40 @@
-<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Әкімші панелі — Шешен сөз</title><link rel="stylesheet" href="/styles/styles.css"><link rel="stylesheet" href="/styles/admin.css"></head><body><main class="admin-shell"><header class="admin-hero"><div class="admin-topline"><a href="/index.html">← Сайтқа қайту</a><button id="logout" class="admin-logout">Шығу</button></div><p class="admin-eyebrow">ҚОРҒАЛҒАН БӨЛІМ</p><h1>Әкімші панелі</h1><p>Қолданушыларды, оқу нәтижелерін және сайт контентін басқару.</p></header><section class="admin-content"><p id="status" class="admin-status">Жүктелуде…</p><div id="dashboard" hidden><div class="admin-stats"><article><span>Аккаунт</span><strong id="totalUsers">0</strong></article><article><span>Жиналған XP</span><strong id="totalXp">0</strong></article><article><span>Квиз саны</span><strong id="totalQuizzes">0</strong></article><article><span>Сұрақ саны</span><strong id="totalQuestions">0</strong></article></div><nav class="admin-tabs"><button class="is-active" data-tab="users">Қолданушылар</button><button data-tab="questions">Квиз сұрақтары</button><button data-tab="answers">Дұрыс жауаптар</button><button data-tab="wordGames">Сөз ойындары</button></nav><section id="panel-users" class="admin-panel is-active"><div class="admin-list-head"><div><h2>Қолданушылар</h2><p>Профиль мен оқу көрсеткіштерін өзгертуге немесе аккаунтты жоюға болады.</p></div><input id="search" type="search" placeholder="Аты немесе Gmail бойынша іздеу"></div><div class="admin-table-wrap"><table><thead><tr><th>Аты</th><th>Gmail</th><th>XP</th><th>Квиз</th><th>Үздік</th><th>Streak</th><th>Тіркелген</th><th>Әрекет</th></tr></thead><tbody id="users"></tbody></table></div><p id="empty" hidden>Қолданушы табылмады.</p></section><section id="panel-questions" class="admin-panel"><h2>Квиз сұрақтары</h2><p>Сұрақтарды JSON түрінде өзгертіңіз. Әр сұрақтың ID мәні бірегей болуы керек.</p><textarea id="questionsJson" spellcheck="false"></textarea><div class="actions"><button data-format="questionsJson">JSON форматтау</button><button class="primary" data-save="gameQuestions">Сұрақтарды сақтау</button></div></section><section id="panel-answers" class="admin-panel"><h2>Дұрыс жауаптар</h2><p>Әр сұрақ ID-іне дұрыс жауаптың option ID мәнін енгізіңіз. Мысалы: q001: o3.</p><textarea id="answersJson" spellcheck="false"></textarea><div class="actions"><button data-format="answersJson">JSON форматтау</button><button class="primary" data-save="gameAnswers">Жауаптарды сақтау</button></div></section><section id="panel-wordGames" class="admin-panel"><h2>Сөз ойындары</h2><p>Дәйексөздер, авторлар, сөйлемдер және жауап нұсқаларын өзгертіңіз.</p><textarea id="wordGamesJson" spellcheck="false"></textarea><div class="actions"><button data-format="wordGamesJson">JSON форматтау</button><button class="primary" data-save="wordGames">Ойындарды сақтау</button></div></section></div></section></main><dialog id="userDialog"><form id="userForm"><h2 id="editTitle">Қолданушыны өңдеу</h2><input id="editId" type="hidden"><label>Аты-жөні<input id="editName" required maxlength="80"></label><div class="form-grid"><label>XP<input id="editXp" type="number" min="0" required></label><label>Квиз саны<input id="editRuns" type="number" min="0" required></label><label>Үздік ұпай<input id="editBest" type="number" min="0" required></label><label>Streak<input id="editStreak" type="number" min="0" required></label></div><p id="formError"></p><div class="actions"><button type="button" id="cancelEdit">Болдырмау</button><button class="primary" type="submit">Сақтау</button></div></form></dialog><div id="toast" role="status"></div><script src="/scripts/admin.js" defer></script></body></html>
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Қазақтың шешендік сөздері: билер мен жыраулардың асыл сөзі, 50 тұлға, танымдық ойындар және AI көмекші."><meta name="theme-color" content="#0f2a52"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/svg+xml" href="/icons/favicon.svg"><link rel="apple-touch-icon" href="/icons/icon-192.png"><meta property="og:type" content="website"><meta property="og:locale" content="kk_KZ"><meta property="og:title" content="Әкімші панелі — Шешен сөз"><meta property="og:description" content="Қазақтың шешендік сөздері: билер мен жыраулардың асыл сөзі, 50 тұлға, танымдық ойындар және AI көмекші."><meta property="og:image" content="https://zhaik.xyz/icons/og-image.png"><meta name="twitter:card" content="summary_large_image">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Әкімші панелі — Шешен сөз</title>
+  <link rel="stylesheet" href="/styles/styles.css">
+  <link rel="stylesheet" href="/styles/admin.css">
+</head>
+<body>
+  <main class="admin-shell">
+    <header class="admin-hero">
+      <div class="admin-topline"><a href="/index.html">← Сайтқа қайту</a><button id="logout" class="admin-logout" type="button">Шығу</button></div>
+      <p class="admin-eyebrow">ҚОРҒАЛҒАН БӨЛІМ</p>
+      <h1>Әкімші панелі</h1>
+      <p>Тіркелген аккаунттар мен оқу үлгерімінің қысқаша көрінісі.</p>
+    </header>
+    <section class="admin-content" aria-live="polite">
+      <p id="status" class="admin-status">Деректер жүктеліп жатыр…</p>
+      <div id="dashboard" hidden>
+        <div class="admin-stats">
+          <article><span>Аккаунт</span><strong id="totalUsers">0</strong></article>
+          <article><span>Жиналған XP</span><strong id="totalXp">0</strong></article>
+          <article><span>Квиз саны</span><strong id="totalQuizzes">0</strong></article>
+        </div>
+        <div class="admin-list-head">
+          <div><h2>Қолданушылар</h2><p>Тізім XP бойынша реттелген.</p></div>
+          <label class="admin-search"><span class="sr-only">Қолданушыны іздеу</span><input id="search" type="search" placeholder="Аты немесе Gmail бойынша іздеу"></label>
+        </div>
+        <div class="admin-table-wrap">
+          <table><thead><tr><th>Қолданушы</th><th>Gmail</th><th>XP</th><th>Квиз</th><th>Үздік ұпай</th><th>Тіркелген</th></tr></thead><tbody id="users"></tbody></table>
+        </div>
+        <p id="empty" class="admin-empty" hidden>Іздеуге сай қолданушы табылмады.</p>
+      </div>
+    </section>
+  </main>
+  <script src="/scripts/admin.js" defer></script>
+</body>
+</html>

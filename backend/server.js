@@ -1,12 +1,14 @@
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, rename, unlink, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
+import { createGzip } from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, randomInt, createHmac, timingSafeEqual, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
 import { OAuth2Client } from 'google-auth-library';
 import pg from 'pg';
+import { generateAI, aiProviderStatus } from './ai-service.js';
 
 const { Pool } = pg;
 
@@ -42,8 +44,42 @@ const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID || undefined);
 let gameQuestions = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-questions.json'), 'utf8'));
 let gameAnswers = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-answers.json'), 'utf8'));
 let wordGames = JSON.parse(await readFile(path.join(CONTENT_DIR, 'word-games.json'), 'utf8'));
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
 const loginAttempts = new Map();
+const aiAttempts = new Map();
+const emailAttempts = new Map();
+const buckets = new Map();
+const AI_TASKS = new Set(['chat', 'coach', 'debate', 'essay', 'quiz', 'explain']);
+const COOKIE_SECURE = env.COOKIE_SECURE !== 'false';
+const TRUST_PROXY = env.TRUST_PROXY !== 'false';
+
+// Real client IP. Behind Render's proxy remoteAddress is the proxy itself, so use X-Forwarded-For.
+function clientIp(req) {
+  if (TRUST_PROXY) {
+    const forwarded = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (forwarded) return forwarded.slice(0, 64);
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
+// Generic fixed-window limiter: returns true when the caller is over the limit.
+function limited(bucket, key, max, windowMs) {
+  const id = `${bucket}:${key}`;
+  const now = Date.now();
+  const record = buckets.get(id);
+  if (!record || record.until < now) { buckets.set(id, { count: 1, until: now + windowMs }); return false; }
+  record.count += 1;
+  return record.count > max;
+}
+
+// Drop expired limiter records so the maps cannot grow forever.
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of buckets) if (v.until < now) buckets.delete(k);
+  for (const [k, v] of loginAttempts) if (v.until < now) loginAttempts.delete(k);
+  for (const [k, v] of emailAttempts) if (v.until < now) emailAttempts.delete(k);
+  for (const [k, v] of aiAttempts) if (!v.some(t => now - t < 60000)) aiAttempts.delete(k);
+}, 5 * 60 * 1000).unref();
 let userDb = { users: {} };
 let usersSaveQueue = Promise.resolve();
 const DATABASE_URL = env.DATABASE_URL || '';
@@ -181,8 +217,30 @@ async function saveUsers() {
   await save;
 }
 
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://accounts.google.com",
+  "frame-src https://accounts.google.com",
+  "media-src 'self' blob: data:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'"
+].join('; ');
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': CSP,
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  ...(COOKIE_SECURE ? { 'Strict-Transport-Security': 'max-age=15552000; includeSubDomains' } : {})
+};
+
 function json(res, status, body, extraHeaders = {}) {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extraHeaders });
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...SECURITY_HEADERS, ...extraHeaders });
   res.end(JSON.stringify(body));
 }
 
@@ -197,11 +255,11 @@ async function readBody(req) {
 
 function sign(payload) { return createHmac('sha256', COOKIE_SECRET).update(payload).digest('base64url'); }
 function sessionFor(user) {
-  const payload = Buffer.from(JSON.stringify({ sub: user.sub, email: user.email, exp: Date.now() + SESSION_MS })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ sub: user.sub, email: user.email, exp: Date.now() + SESSION_MS, v: user.sessionVersion || 0 })).toString('base64url');
   return `${payload}.${sign(payload)}`;
 }
 function cookieOptions(value, maxAge) {
-  return `${COOKIE_NAME}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${env.COOKIE_SECURE === 'true' ? '; Secure' : ''}`;
+  return `${COOKIE_NAME}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${COOKIE_SECURE ? '; Secure' : ''}`;
 }
 function getSession(req) {
   if (COOKIE_SECRET.length < 32) return null;
@@ -216,7 +274,7 @@ function getSession(req) {
   try {
     const session = JSON.parse(Buffer.from(payload, 'base64url').toString());
     const user = userDb.users[session.sub];
-    if (!user || session.exp < Date.now()) return null;
+    if (!user || session.exp < Date.now() || (session.v || 0) !== (user.sessionVersion || 0)) return null;
     return user;
   } catch { return null; }
 }
@@ -313,18 +371,24 @@ function failedLogin(ip) {
   loginAttempts.set(ip, record);
 }
 
+const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.webmanifest', '.txt']);
+
 async function serveStatic(req, res, pathname) {
-  const decoded = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);
+  let decoded;
+  try { decoded = decodeURIComponent(pathname === '/' ? '/index.html' : pathname); }
+  catch { return json(res, 400, { message: 'Сұраудың адресі жарамсыз.' }); }
+  if (decoded.includes('\0') || decoded.includes('\\')) return json(res, 400, { message: 'Сұраудың адресі жарамсыз.' });
+  const lower = decoded.toLowerCase();
   const user = getSession(req);
-  if (decoded.toLowerCase() === '/admin.html' && !user) {
+  if (lower === '/admin.html' && !user) {
     res.writeHead(302, { Location: '/login.html', 'Cache-Control': 'no-store' });
     return res.end();
   }
-  if (decoded.toLowerCase() === '/admin.html' && !isAdmin(user)) {
-    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  if (lower === '/admin.html' && !isAdmin(user)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...SECURITY_HEADERS });
     return res.end('Әкімші рұқсаты қажет.');
   }
-  if (decoded.toLowerCase().endsWith('.html') && decoded.toLowerCase() !== '/login.html' && !user) {
+  if (lower.endsWith('.html') && lower !== '/login.html' && !user) {
     res.writeHead(302, { Location: '/login.html', 'Cache-Control': 'no-store' });
     return res.end();
   }
@@ -333,10 +397,37 @@ async function serveStatic(req, res, pathname) {
   try {
     const info = await stat(target);
     if (!info.isFile()) return json(res, 404, { message: 'Бет табылмады.' });
-    res.writeHead(200, { 'Content-Type': mime[path.extname(target).toLowerCase()] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' });
-    createReadStream(target).pipe(res);
-  } catch { json(res, 404, { message: 'Бет табылмады.' }); }
+    const ext = path.extname(target).toLowerCase();
+    const isHtml = ext === '.html';
+    const headers = {
+      'Content-Type': mime[ext] || 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
+      ...SECURITY_HEADERS,
+      // HTML depends on the login session -> never cache. Static assets: revalidate with ETag.
+      'Cache-Control': isHtml ? 'no-store' : 'public, max-age=300, must-revalidate',
+      'Last-Modified': info.mtime.toUTCString(),
+      Vary: 'Accept-Encoding'
+    };
+    if (!isHtml) {
+      const etag = `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`;
+      headers.ETag = etag;
+      if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); return res.end(); }
+    }
+    const gzip = COMPRESSIBLE.has(ext) && info.size > 1024 && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+    if (gzip) headers['Content-Encoding'] = 'gzip';
+    else headers['Content-Length'] = info.size;
+    res.writeHead(200, headers);
+    if (req.method === 'HEAD') return res.end();
+    const stream = createReadStream(target);
+    stream.on('error', () => res.destroy());
+    if (gzip) stream.pipe(createGzip({ level: 6 })).pipe(res); else stream.pipe(res);
+  } catch (error) {
+    if (!res.headersSent) json(res, 404, { message: 'Бет табылмады.' }); else res.destroy();
+  }
 }
+
+process.on('unhandledRejection', error => console.error('[unhandledRejection]', error?.message || error));
+process.on('uncaughtException', error => console.error('[uncaughtException]', error?.message || error));
 
 const server = createServer(async (req, res) => {
   try {
@@ -346,6 +437,31 @@ const server = createServer(async (req, res) => {
       return json(res, 200, { ok: true, database: pool ? 'connected' : 'local-file' });
     }
     if (req.method === 'GET' && url.pathname === '/api/auth/config') return json(res, 200, { googleClientId: GOOGLE_CLIENT_ID });
+    if (req.method === 'GET' && url.pathname === '/api/ai/status') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'AI көмекшіні пайдалану үшін жүйеге кіріңіз.' });
+      return json(res, 200, { providers: aiProviderStatus(), freeTier: true });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/ai/chat') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'AI көмекшіні пайдалану үшін жүйеге кіріңіз.' });
+      const now = Date.now();
+      const key = user.sub;
+      const recent = (aiAttempts.get(key) || []).filter(t => now - t < 60000);
+      if (recent.length >= 8) return json(res, 429, { message: 'Бір минутта 8 сұрау шегі. Сәл күтіңіз.' });
+      recent.push(now); aiAttempts.set(key, recent);
+      const body = await readBody(req);
+      const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+      const task = typeof body.task === 'string' && AI_TASKS.has(body.task) ? body.task : 'chat';
+      if (!prompt || prompt.length > 5000) return json(res, 400, { message: 'Сұрақ 1–5000 таңба аралығында болуы керек.' });
+      // Short chat memory: last 8 turns, only user/assistant roles, each trimmed.
+      const history = Array.isArray(body.history)
+        ? body.history.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+            .slice(-8).map(m => ({ role: m.role, content: m.content.trim().slice(0, 2000) }))
+        : [];
+      const result = await generateAI(prompt, task, history);
+      return json(res, 200, { answer: result.answer, provider: result.provider });
+    }
     if (req.method === 'GET' && url.pathname === '/api/auth/session') {
       const user = getSession(req);
       return json(res, 200, { authenticated: Boolean(user), email: user?.email || null, isAdmin: isAdmin(user) });
@@ -603,6 +719,10 @@ const server = createServer(async (req, res) => {
       const yesterdayDate = new Date(`${today}T00:00:00.000Z`); yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1); const yesterday = yesterdayDate.toISOString().slice(0, 10); if (progress.lastActiveDate !== today) progress.streak = progress.lastActiveDate === yesterday ? (progress.streak || 0) + 1 : 1; progress.lastActiveDate = today;
       const xp = Math.min(score * 5, Math.max(0, 150 - progress.dailyXp)); progress.xp = (Number(progress.xp) || 0) + xp; progress.dailyXp += xp; progress.done[eventId] = today; progress.completed.unshift({ id: eventId, kind: type, title: type === 'author' ? 'Сөз авторын тап' : 'Сөйлемді жалғастыр', date: today, score, xp }); progress.completed = progress.completed.slice(0, 200); delete user.activeWordGames[type]; await saveUsers(); return json(res, 201, { saved: true, progress, score, xp });
     }
+    const authIp = clientIp(req);
+    if (req.method === 'POST' && url.pathname === '/api/auth/google' && limited('google', authIp, 30, 15 * 60 * 1000)) return json(res, 429, { message: 'Сұрау тым көп. 15 минуттан кейін қайталап көріңіз.' });
+    if (req.method === 'POST' && url.pathname === '/api/auth/register' && limited('register', authIp, 10, 15 * 60 * 1000)) return json(res, 429, { message: 'Тіркелу әрекеті тым көп. 15 минуттан кейін қайталап көріңіз.' });
+    if (req.method === 'POST' && url.pathname === '/api/auth/reset-password' && limited('reset', authIp, 5, 15 * 60 * 1000)) return json(res, 429, { message: 'Парольді қалпына келтіру әрекеті тым көп. 15 минуттан кейін қайталап көріңіз.' });
     if (req.method === 'POST' && url.pathname === '/api/auth/google') {
       const body = await readBody(req);
       const identity = await verifiedGoogleUser(body.credential);
@@ -625,17 +745,22 @@ const server = createServer(async (req, res) => {
       return json(res, 201, { authenticated: true }, { 'Set-Cookie': cookieOptions(sessionFor(user), Math.floor(SESSION_MS / 1000)) });
     }
     if (req.method === 'POST' && url.pathname === '/api/auth/login') {
-      const ip = req.socket.remoteAddress || 'unknown';
+      const ip = authIp;
       if (loginRateLimited(ip)) return json(res, 429, { message: 'Кіру әрекеті көп болды. 15 минуттан кейін қайталап көріңіз.' });
       const body = await readBody(req);
-      const email = String(body.email || '').trim().toLowerCase();
+      const email = String(body.email || '').trim().toLowerCase().slice(0, 254);
       const password = body.password;
+      // Per-account limit as well, so a spoofed or rotating IP cannot brute-force one account.
+      const emailRecord = emailAttempts.get(email);
+      if (emailRecord && emailRecord.until > Date.now() && emailRecord.count >= 10) return json(res, 429, { message: 'Бұл аккаунтқа кіру әрекеті көп болды. 15 минуттан кейін қайталап көріңіз.' });
       const user = userByEmail(email);
-      if (!user || typeof password !== 'string' || !await passwordMatches(password, user.passwordHash)) {
+      if (!user || typeof password !== 'string' || password.length > 128 || !await passwordMatches(password, user.passwordHash)) {
         failedLogin(ip);
+        const rec = emailRecord && emailRecord.until > Date.now() ? emailRecord : { count: 0, until: Date.now() + 15 * 60 * 1000 };
+        rec.count += 1; emailAttempts.set(email, rec);
         return json(res, 401, { message: 'Gmail немесе пароль қате.' });
       }
-      loginAttempts.delete(ip);
+      loginAttempts.delete(ip); emailAttempts.delete(email);
       return json(res, 200, { authenticated: true }, { 'Set-Cookie': cookieOptions(sessionFor(user), Math.floor(SESSION_MS / 1000)) });
     }
     if (req.method === 'POST' && url.pathname === '/api/auth/reset-password') {
@@ -646,11 +771,19 @@ const server = createServer(async (req, res) => {
       if (!passwordIsValid(body.password)) return json(res, 400, { message: 'Пароль кемінде 8 таңбадан тұруы керек.' });
       if (body.password !== body.passwordConfirm) return json(res, 400, { message: 'Екі пароль бірдей емес.' });
       user.passwordHash = await hashPassword(body.password);
+      user.sessionVersion = (user.sessionVersion || 0) + 1; // invalidates every older session
       await saveUsers();
       return json(res, 200, { authenticated: true }, { 'Set-Cookie': cookieOptions(sessionFor(user), Math.floor(SESSION_MS / 1000)) });
     }
+    if (req.method === 'POST' && url.pathname === '/api/auth/logout-all') {
+      const current = getSession(req);
+      if (!current) return json(res, 401, { message: 'Алдымен жүйеге кіріңіз.' });
+      current.sessionVersion = (current.sessionVersion || 0) + 1;
+      await saveUsers();
+      return json(res, 200, { ok: true }, { 'Set-Cookie': cookieOptions('', 0) });
+    }
     if (req.method === 'POST' && url.pathname === '/api/auth/logout') return json(res, 200, { ok: true }, { 'Set-Cookie': cookieOptions('', 0) });
-    if (req.method === 'GET' || req.method === 'HEAD') return serveStatic(req, res, url.pathname);
+    if (req.method === 'GET' || req.method === 'HEAD') return await serveStatic(req, res, url.pathname);
     return json(res, 404, { message: 'API жолы табылмады.' });
   } catch (error) {
     console.error(error.message);
