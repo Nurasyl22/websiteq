@@ -39,9 +39,9 @@ const COOKIE_SECRET = env.COOKIE_SECRET || '';
 const GOOGLE_CLIENT_ID = env.GOOGLE_CLIENT_ID || '';
 const ADMIN_EMAILS = new Set((env.ADMIN_EMAILS || '').split(',').map(email => email.trim().toLowerCase()).filter(Boolean));
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID || undefined);
-const gameQuestions = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-questions.json'), 'utf8'));
-const gameAnswers = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-answers.json'), 'utf8'));
-const wordGames = JSON.parse(await readFile(path.join(CONTENT_DIR, 'word-games.json'), 'utf8'));
+let gameQuestions = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-questions.json'), 'utf8'));
+let gameAnswers = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-answers.json'), 'utf8'));
+let wordGames = JSON.parse(await readFile(path.join(CONTENT_DIR, 'word-games.json'), 'utf8'));
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon' };
 const loginAttempts = new Map();
 let userDb = { users: {} };
@@ -118,6 +118,42 @@ if (!userDb || typeof userDb.users !== 'object' || Array.isArray(userDb.users)) 
   throw new Error('Дерекқордағы users деректері жарамсыз. Базаны тексеріңіз.');
 }
 
+// Load editable learning content from Neon when available; seed it from JSON files once.
+if (pool) {
+  const contentDefaults = { gameQuestions, gameAnswers, wordGames };
+  for (const [key, fallback] of Object.entries(contentDefaults)) {
+    const stateKey = `content:${key}`;
+    const storedContent = await pool.query('SELECT state_value FROM app_state WHERE state_key = $1', [stateKey]);
+    if (storedContent.rows.length) {
+      if (key === 'gameQuestions') gameQuestions = storedContent.rows[0].state_value;
+      if (key === 'gameAnswers') gameAnswers = storedContent.rows[0].state_value;
+      if (key === 'wordGames') wordGames = storedContent.rows[0].state_value;
+    } else {
+      await pool.query('INSERT INTO app_state (state_key, state_value) VALUES ($1, $2::jsonb) ON CONFLICT (state_key) DO NOTHING', [stateKey, JSON.stringify(fallback)]);
+    }
+  }
+}
+
+async function saveAdminContent(next) {
+  if (!pool) throw Object.assign(new Error('Контентті тұрақты сақтау үшін DATABASE_URL қажет.'), { status: 503 });
+  const entries = Object.entries(next);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const [key, value] of entries) {
+      await client.query(
+        `INSERT INTO app_state (state_key, state_value, updated_at) VALUES ($1, $2::jsonb, NOW()) ON CONFLICT (state_key) DO UPDATE SET state_value = EXCLUDED.state_value, updated_at = NOW()`,
+        [`content:${key}`, JSON.stringify(value)]
+      );
+    }
+    await client.query('COMMIT');
+    if (next.gameQuestions) gameQuestions = next.gameQuestions;
+    if (next.gameAnswers) gameAnswers = next.gameAnswers;
+    if (next.wordGames) wordGames = next.wordGames;
+  } catch (error) { await client.query('ROLLBACK'); throw error; }
+  finally { client.release(); }
+}
+
 async function saveUsers() {
   const snapshot = JSON.stringify(userDb);
   const save = usersSaveQueue.catch(() => {}).then(async () => {
@@ -154,7 +190,7 @@ async function readBody(req) {
   let raw = '';
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 16_384) throw Object.assign(new Error('Сұрау тым үлкен.'), { status: 413 });
+    if (raw.length > 5 * 1024 * 1024) throw Object.assign(new Error('Сұрау тым үлкен (5 MB шегі).'), { status: 413 });
   }
   try { return JSON.parse(raw || '{}'); } catch { throw Object.assign(new Error('Сұрау пішімі қате.'), { status: 400 }); }
 }
@@ -305,7 +341,6 @@ async function serveStatic(req, res, pathname) {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-    if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, googleConfigured: Boolean(GOOGLE_CLIENT_ID) });
     if (req.method === 'GET' && url.pathname === '/api/health') {
       if (pool) await pool.query('SELECT 1');
       return json(res, 200, { ok: true, database: pool ? 'connected' : 'local-file' });
@@ -319,12 +354,14 @@ const server = createServer(async (req, res) => {
       const user = getSession(req);
       if (!user) return json(res, 401, { message: 'Әкімші панеліне кіру үшін аккаунтқа кіріңіз.' });
       if (!isAdmin(user)) return json(res, 403, { message: 'Бұл бөлім тек әкімшіге арналған.' });
-      const users = Object.values(userDb.users).map(account => ({
+      const users = Object.entries(userDb.users).map(([sub, account]) => ({
+        id: sub,
         email: account.email,
         name: account.profile?.name || 'Аты көрсетілмеген',
         xp: Number(account.progress?.xp) || 0,
         runs: Number(account.progress?.runs) || 0,
         best: Number(account.progress?.best) || 0,
+        streak: Number(account.progress?.streak) || 0,
         createdAt: account.createdAt || null
       })).sort((a, b) => b.xp - a.xp || a.email.localeCompare(b.email));
       return json(res, 200, { users, totals: {
@@ -332,6 +369,82 @@ const server = createServer(async (req, res) => {
         xp: users.reduce((sum, account) => sum + account.xp, 0),
         quizzes: users.reduce((sum, account) => sum + account.runs, 0)
       } });
+    }
+    if (url.pathname.startsWith('/api/admin/') && url.pathname !== '/api/admin/overview') {
+      const admin = getSession(req);
+      if (!admin) return json(res, 401, { message: 'Алдымен жүйеге кіріңіз.' });
+      if (!isAdmin(admin)) return json(res, 403, { message: 'Бұл әрекет тек әкімшіге арналған.' });
+
+      if (req.method === 'GET' && url.pathname === '/api/admin/content') {
+        return json(res, 200, { gameQuestions, gameAnswers, wordGames });
+      }
+      if (req.method === 'PUT' && url.pathname === '/api/admin/content') {
+        const body = await readBody(req);
+        const next = {};
+        if (body.gameQuestions !== undefined) {
+          if (!Array.isArray(body.gameQuestions) || body.gameQuestions.length < 1 || body.gameQuestions.length > 5000) return json(res, 400, { message: 'Сұрақтар тізімі жарамсыз.' });
+          const ids = new Set();
+          for (const q of body.gameQuestions) {
+            if (!q || typeof q.id !== 'string' || !q.id.trim() || ids.has(q.id) || typeof q.prompt !== 'string' || !q.prompt.trim() || !Array.isArray(q.options) || q.options.length < 2 || q.options.some(o => !o || typeof o.id !== 'string' || typeof o.label !== 'string')) return json(res, 400, { message: 'Сұрақтар JSON құрылымы қате немесе ID қайталанған.' });
+            ids.add(q.id);
+          }
+          next.gameQuestions = body.gameQuestions;
+        }
+        if (body.gameAnswers !== undefined) {
+          if (!body.gameAnswers || typeof body.gameAnswers !== 'object' || Array.isArray(body.gameAnswers)) return json(res, 400, { message: 'Дұрыс жауаптар форматы жарамсыз.' });
+          const questionIds = new Set((next.gameQuestions || gameQuestions).map(q => q.id));
+          for (const [id, answer] of Object.entries(body.gameAnswers)) {
+            const q = (next.gameQuestions || gameQuestions).find(item => item.id === id);
+            if (!questionIds.has(id) || !q || !q.options.some(option => option.id === answer)) return json(res, 400, { message: `Дұрыс жауап қате: ${id}` });
+          }
+          next.gameAnswers = body.gameAnswers;
+        }
+        if (body.wordGames !== undefined) {
+          if (!Array.isArray(body.wordGames) || body.wordGames.length < 1 || body.wordGames.length > 2000) return json(res, 400, { message: 'Сөз ойындары тізімі жарамсыз.' });
+          const ids = new Set();
+          for (const item of body.wordGames) {
+            if (!item || typeof item.id !== 'string' || ids.has(item.id) || typeof item.quote !== 'string' || typeof item.author !== 'string' || typeof item.start !== 'string' || typeof item.end !== 'string' || !Array.isArray(item.optionsAuthor) || !Array.isArray(item.optionsEnd)) return json(res, 400, { message: 'Сөз ойынының JSON құрылымы қате немесе ID қайталанған.' });
+            ids.add(item.id);
+          }
+          next.wordGames = body.wordGames;
+        }
+        if (!Object.keys(next).length) return json(res, 400, { message: 'Сақтайтын контент берілмеді.' });
+        await saveAdminContent(next);
+        return json(res, 200, { saved: true, message: 'Контент Neon базасына сақталды.' });
+      }
+      const userMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)$/);
+      if (userMatch && req.method === 'PATCH') {
+        const id = decodeURIComponent(userMatch[1]);
+        const target = userDb.users[id];
+        if (!target) return json(res, 404, { message: 'Қолданушы табылмады.' });
+        const body = await readBody(req);
+        target.profile ||= { name: 'Қолданушы', gender: 'unspecified', birthDate: '2000-01-01' };
+        if (body.name !== undefined) {
+          const name = String(body.name).trim().replace(/\s+/g, ' ');
+          if (name.length < 2 || name.length > 80) return json(res, 400, { message: 'Аты 2–80 таңба болуы керек.' });
+          target.profile.name = name;
+        }
+        target.progress ||= blankProgress();
+        for (const field of ['xp', 'runs', 'best', 'streak']) {
+          if (body[field] !== undefined) {
+            const value = Number(body[field]);
+            if (!Number.isSafeInteger(value) || value < 0 || value > 100000000) return json(res, 400, { message: `${field} мәні жарамсыз.` });
+            target.progress[field] = value;
+          }
+        }
+        await saveUsers();
+        return json(res, 200, { saved: true });
+      }
+      if (userMatch && req.method === 'DELETE') {
+        const id = decodeURIComponent(userMatch[1]);
+        const target = userDb.users[id];
+        if (!target) return json(res, 404, { message: 'Қолданушы табылмады.' });
+        if (target.email?.toLowerCase() === admin.email?.toLowerCase()) return json(res, 400, { message: 'Өз әкімші аккаунтыңызды бұл жерден өшіре алмайсыз.' });
+        delete userDb.users[id];
+        await saveUsers();
+        return json(res, 200, { deleted: true });
+      }
+      return json(res, 404, { message: 'Әкімші API жолы табылмады.' });
     }
     if (req.method === 'GET' && url.pathname === '/api/auth/profile') {
       const user = getSession(req);

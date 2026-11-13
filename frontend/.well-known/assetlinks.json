@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.sheshensoz.app",
+      "sha256_cert_fingerprints": ["35:19:E7:CC:BA:4A:4E:77:9E:B1:44:CB:FF:4C:CB:76:EE:63:48:CD:C6:49:2F:8B:20:1A:02:98:63:9A:CE:3C"]
+    }
+  }
+]
