@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes, randomInt, createHmac, timingSafeEqual, scrypt as scryptCallback } from 'node:crypto';
 import { promisify } from 'node:util';
 import { OAuth2Client } from 'google-auth-library';
+import pg from 'pg';
+
+const { Pool } = pg;
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND = path.resolve(ROOT, '../frontend');
@@ -43,22 +46,92 @@ const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
 const loginAttempts = new Map();
 let userDb = { users: {} };
 let usersSaveQueue = Promise.resolve();
-let usersFileWasEmpty = false;
+const DATABASE_URL = env.DATABASE_URL || '';
+const pool = DATABASE_URL
+  ? new Pool({
+      connectionString: DATABASE_URL,
+      ssl: { rejectUnauthorized: false },
+      max: 5,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000
+    })
+  : null;
+
+if (!pool && (env.RENDER === 'true' || env.RENDER_EXTERNAL_URL)) {
+  throw new Error('DATABASE_URL орнатылмаған. Render Environment бөліміне Neon PostgreSQL адресін қосыңыз.');
+}
 
 await mkdir(DATA_DIR, { recursive: true });
-try {
-  const storedUsers = await readFile(USERS_FILE, 'utf8');
-  if (storedUsers.trim()) userDb = JSON.parse(storedUsers);
-  else {
-    usersFileWasEmpty = true;
-    console.warn('backend/data/users.json бос болды; бос пайдаланушы қоймасы жасалады.');
+
+async function readLocalUsers() {
+  try {
+    const storedUsers = await readFile(USERS_FILE, 'utf8');
+    if (storedUsers.trim()) {
+      const parsed = JSON.parse(storedUsers);
+      if (parsed && parsed.users && typeof parsed.users === 'object') return parsed;
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
   }
-} catch (error) { if (error.code !== 'ENOENT') throw error; }
-if (!userDb || typeof userDb.users !== 'object') userDb = { users: {} };
+  return { users: {} };
+}
+
+if (pool) {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS app_state (
+      state_key TEXT PRIMARY KEY,
+      state_value JSONB NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  const stored = await pool.query(
+    'SELECT state_value FROM app_state WHERE state_key = $1',
+    ['users']
+  );
+
+  if (stored.rows.length) {
+    userDb = stored.rows[0].state_value;
+    console.log('Қолданушы деректері Neon PostgreSQL базасынан жүктелді.');
+  } else {
+    // First deployment: migrate the local JSON backup only if the Neon row is empty.
+    userDb = await readLocalUsers();
+    await pool.query(
+      `INSERT INTO app_state (state_key, state_value)
+       VALUES ($1, $2::jsonb)
+       ON CONFLICT (state_key) DO NOTHING`,
+      ['users', JSON.stringify(userDb)]
+    );
+    const verified = await pool.query(
+      'SELECT state_value FROM app_state WHERE state_key = $1',
+      ['users']
+    );
+    userDb = verified.rows[0]?.state_value || userDb;
+    console.log(`Neon PostgreSQL бастапқы деректері дайын. Аккаунт саны: ${Object.keys(userDb.users || {}).length}`);
+  }
+} else {
+  userDb = await readLocalUsers();
+  console.warn('DATABASE_URL жоқ: жергілікті JSON файл режимі қолданылып жатыр. Render-де бұл режим тұрақты емес.');
+}
+
+if (!userDb || typeof userDb.users !== 'object' || Array.isArray(userDb.users)) {
+  throw new Error('Дерекқордағы users деректері жарамсыз. Базаны тексеріңіз.');
+}
 
 async function saveUsers() {
   const snapshot = JSON.stringify(userDb);
   const save = usersSaveQueue.catch(() => {}).then(async () => {
+    if (pool) {
+      await pool.query(
+        `INSERT INTO app_state (state_key, state_value, updated_at)
+         VALUES ($1, $2::jsonb, NOW())
+         ON CONFLICT (state_key)
+         DO UPDATE SET state_value = EXCLUDED.state_value, updated_at = NOW()`,
+        ['users', snapshot]
+      );
+      return;
+    }
+
     const temp = `${USERS_FILE}.${process.pid}.${randomBytes(8).toString('hex')}.tmp`;
     try {
       await writeFile(temp, snapshot, { mode: 0o600 });
@@ -71,8 +144,6 @@ async function saveUsers() {
   usersSaveQueue = save;
   await save;
 }
-
-if (usersFileWasEmpty) await saveUsers();
 
 function json(res, status, body, extraHeaders = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extraHeaders });
@@ -235,6 +306,10 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, googleConfigured: Boolean(GOOGLE_CLIENT_ID) });
+    if (req.method === 'GET' && url.pathname === '/api/health') {
+      if (pool) await pool.query('SELECT 1');
+      return json(res, 200, { ok: true, database: pool ? 'connected' : 'local-file' });
+    }
     if (req.method === 'GET' && url.pathname === '/api/auth/config') return json(res, 200, { googleClientId: GOOGLE_CLIENT_ID });
     if (req.method === 'GET' && url.pathname === '/api/auth/session') {
       const user = getSession(req);
