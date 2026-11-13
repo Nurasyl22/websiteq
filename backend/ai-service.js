@@ -30,11 +30,31 @@ export const EFFORT_LEVELS = Object.keys(EFFORTS);
 const REVIEW_TASK = 'Төменде оқушының сұрағы мен алдыңғы жауап берілген. Жауапты мұқият тексер: фактілік қателер, логикадағы олқылықтар, толық ашылмаған тұстар, тіл қателері бар ма? Барлығын түзетіп, толықтырып, жақсартылған СОҢҒЫ нұсқаны ғана қайтар. Тексеру туралы ештеңе жазба.';
 
 const providers = () => {
+  const list = [];
+
+  // 1. DeepSeek (негізгі провайдер)
+  const deepKey = process.env.DEEPSEEK_API_KEY;
+  if (deepKey) {
+    const models = String(process.env.DEEPSEEK_MODEL || 'deepseek-chat')
+      .split(',')
+      .map(model => model.trim())
+      .filter(Boolean);
+    for (const model of models) {
+      list.push({ name: 'DeepSeek', url: 'https://api.deepseek.com/chat/completions', key: deepKey, model, kind: 'openai' });
+    }
+  }
+
+  // 2. OpenRouter (қосалқы)
   const key = process.env.OPENROUTER_API_KEY;
-  if (!key) return [];
-  const models = String(process.env.OPENROUTER_MODEL || '').split(',').map(m => m.trim()).filter(Boolean);
-  if (!models.includes('openrouter/free')) models.push('openrouter/free');
-  return models.map(model => ({ name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', key, model, kind: 'openai' }));
+  if (key) {
+    const models = String(process.env.OPENROUTER_MODEL || '').split(',').map(m => m.trim()).filter(Boolean);
+    if (!models.includes('openrouter/free')) models.push('openrouter/free');
+    for (const model of models) {
+      list.push({ name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', key, model, kind: 'openai' });
+    }
+  }
+
+  return list;
 };
 
 async function ask(provider, prompt, task, history = [], cfg = EFFORTS.medium) {
@@ -46,7 +66,7 @@ async function ask(provider, prompt, task, history = [], cfg = EFFORTS.medium) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(provider.model)}:generateContent?key=${encodeURIComponent(provider.key)}`;
       response = await fetch(url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM + '\n' + task }] }, contents: [...history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), { role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: cfg.temperature, maxOutputTokens: cfg.maxTokens } }) });
     } else {
-      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}`, ...(provider.name === 'OpenRouter' ? { 'HTTP-Referer': process.env.SITE_URL || 'https://zhaik.xyz', 'X-Title': 'Sheshen Soz' } : {}) }, body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: SYSTEM + '\n' + task }, ...history, { role: 'user', content: prompt }], temperature: cfg.temperature, max_tokens: cfg.maxTokens, reasoning: { effort: cfg.reasoning, exclude: true } }) });
+      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}`, ...(provider.name === 'OpenRouter' ? { 'HTTP-Referer': process.env.SITE_URL || 'https://zhaik.xyz', 'X-Title': 'Sheshen Soz' } : {}) }, body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: SYSTEM + '\n' + task }, ...history, { role: 'user', content: prompt }], temperature: cfg.temperature, max_tokens: cfg.maxTokens, ...(provider.name === 'OpenRouter' ? { reasoning: { effort: cfg.reasoning, exclude: true } } : {}) }) });
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(`${provider.name} HTTP ${response.status}: ${data?.error?.message || data?.message || 'сұрау орындалмады'}`);
