@@ -9,10 +9,9 @@ const TASKS = {
   explain: 'Күрделі ұғымды оқушыға қарапайым тілмен түсіндіріп, мысал келтір.'
 };
 
+// Only one provider is used: OpenRouter.
 const providers = () => [
-  process.env.GROQ_API_KEY && { name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', key: process.env.GROQ_API_KEY, model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile', kind: 'openai' },
-  process.env.GEMINI_API_KEY && { name: 'Gemini', key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || 'gemini-2.5-flash', kind: 'gemini' },
-  process.env.OPENROUTER_API_KEY && { name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free', kind: 'openai' }
+  process.env.OPENROUTER_API_KEY && { name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', key: process.env.OPENROUTER_API_KEY, model: process.env.OPENROUTER_MODEL || 'openrouter/free', kind: 'openai' }
 ].filter(Boolean);
 
 async function ask(provider, prompt, task, history = []) {
