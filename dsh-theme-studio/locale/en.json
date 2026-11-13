@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "Theme studio",
-    "description": "Customizes the interface look: the main background color or photo, the sidebar and surface (card/panel) colors, and the accent color for buttons and links. To change the theme, ask your assistant, or edit the CONFIG object at the top of the plugin's client.js."
-  }
-}

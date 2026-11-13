@@ -148,5 +148,25 @@
     }
   };
 
+  // 5. Шақыру сілтемесі (?ref=).
+  try {
+    const ref = new URLSearchParams(location.search).get('ref');
+    if (ref) localStorage.setItem('sheshenRef', String(ref).trim().toUpperCase().slice(0, 12));
+  } catch { /* localStorage қолжетімсіз болса өткізіп жібереміз */ }
+
+  // 6. Қарапайым аналитика.
+  try {
+    const payload = JSON.stringify({ path: location.pathname });
+    if (navigator.sendBeacon) navigator.sendBeacon('/api/metrics', new Blob([payload], { type: 'application/json' }));
+    else fetch('/api/metrics', { method: 'POST', body: payload, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => {});
+  } catch { /* аналитика қолжетімсіз */ }
+
+  // 7. Офлайн режим.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+
   apply();
 })();

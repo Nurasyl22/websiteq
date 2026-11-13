@@ -81,4 +81,15 @@ bot.innerHTML=fmt(d.answer);history.push({role:'user',content:prompt},{role:'ass
 catch(e){bot.parentElement.classList.add('err');bot.textContent=e.message}
 finally{busy=false;send.disabled=false;input.focus();bot.scrollIntoView({block:'end',behavior:'smooth'})}}
 const q=new URLSearchParams(location.search).get('q');if(q){history.replaceState?.(null,'',location.pathname);ask(q.slice(0,5000))}
-</script><script src="scripts/nav.js" defer></script></body></html>
+</script><script src="scripts/nav.js" defer></script><script>/* aiAskParam */
+(() => {
+  const q = new URLSearchParams(location.search).get('q');
+  if (!q) return;
+  const box = document.getElementById('prompt');
+  if (!box) return;
+  box.value = q;
+  box.dispatchEvent(new Event('input'));
+  history.replaceState(null, '', location.pathname);
+  setTimeout(() => document.getElementById('send')?.click(), 450);
+})();
+</script></body></html>

@@ -144,7 +144,8 @@
           birthDate: document.querySelector('#registerBirthDate').value
         },
         password: document.querySelector('#registerPassword').value,
-        passwordConfirm: document.querySelector('#registerPasswordConfirm').value
+        passwordConfirm: document.querySelector('#registerPasswordConfirm').value,
+        ref: (() => { try { return localStorage.getItem('sheshenRef') || ''; } catch { return ''; } })()
       });
       location.replace('/index.html');
     } catch (error) { showMessage(error.message, true); }

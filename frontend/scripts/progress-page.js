@@ -1,4 +1,4 @@
-(() => {
+﻿(() => {
   const list = document.querySelector('#completedList');
   if (!list) return;
   const iconFor = kind => ({ daily: '🌞', quiz: '🎯', mini: '🧩', case: '⚖️' }[kind] || '✅');
@@ -125,4 +125,45 @@
       list.append(row);
     });
   }).catch(error => showError(error.message || 'Үлгерімді жүктеу мүмкін болмады. Бетті жаңартып көр.'));
+
+  // Апталық лидерборд
+  const lbHost = document.createElement('section');
+  lbHost.className = 'leaderboard-section';
+  lbHost.innerHTML = '<div class="progress-section-heading"><div><span class="progress-eyebrow">АПТАЛЫҚ РЕЙТИНГ</span><h2>Үздік 10 оқушы</h2></div><span class="leaderboard-week" id="leaderboardWeek"></span></div><ol class="leaderboard-list" id="leaderboardList"><li class="leaderboard-empty">Жүктелуде…</li></ol>';
+  const historySection = document.querySelector('.progress-history-section');
+  if (historySection && historySection.parentElement) historySection.parentElement.insertBefore(lbHost, historySection);
+  else document.querySelector('.progress-page')?.append(lbHost);
+
+  fetch('/api/leaderboard', { credentials: 'same-origin', cache: 'no-store' })
+    .then(async response => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Рейтинг жүктелмеді.');
+      return data;
+    })
+    .then(data => {
+      const list = document.getElementById('leaderboardList');
+      const week = document.getElementById('leaderboardWeek');
+      if (week && data.week) week.textContent = new Intl.DateTimeFormat('kk-KZ', { day: 'numeric', month: 'long' }).format(new Date(data.week + 'T00:00:00Z')) + ' аптасы';
+      if (!list) return;
+      if (!data.users || !data.users.length) {
+        list.innerHTML = '<li class="leaderboard-empty">Әзірге нәтиже жоқ. Бірінші болып жина!</li>';
+        return;
+      }
+      list.innerHTML = data.users.map((user, index) => '<li class="leaderboard-row' + (user.me ? ' is-me' : '') + '"><span class="leaderboard-rank">' + (index + 1) + '</span><span class="leaderboard-name">' + String(user.name).replace(/[<>&]/g, '') + (user.me ? ' <small>(сіз)</small>' : '') + '</span><span class="leaderboard-streak">🔥 ' + user.streak + '</span><span class="leaderboard-xp">' + user.weeklyXp + ' XP</span></li>').join('');
+    })
+    .catch(error => {
+      const list = document.getElementById('leaderboardList');
+      if (list) list.innerHTML = '<li class="leaderboard-empty">' + error.message + '</li>';
+    });
+
+  // Нәтижелерді CSV-ге жүктеу
+  const exportHost = document.querySelector('.leaderboard-section .progress-section-heading');
+  if (exportHost && !exportHost.querySelector('.export-link')) {
+    const link = document.createElement('a');
+    link.className = 'text-link export-link';
+    link.href = '/api/auth/export.csv';
+    link.setAttribute('download', '');
+    link.textContent = 'Нәтижелерді CSV-ге жүктеу ↓';
+    exportHost.append(link);
+  }
 })();

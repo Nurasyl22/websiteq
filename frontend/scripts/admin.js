@@ -44,6 +44,21 @@
       status.hidden = true;
       dashboard.hidden = false;
       render();
+
+      // Беттер статистикасы
+      fetch('/api/admin/metrics', { credentials: 'same-origin', cache: 'no-store' })
+        .then(response => response.ok ? response.json() : null)
+        .then(metrics => {
+          if (!metrics) return;
+          const card = document.createElement('section');
+          card.className = 'metrics-card';
+          card.innerHTML = '<div class="admin-list-head"><div><h2>Беттер статистикасы</h2><p>Соңғы 7 күндегі ашылулар: <strong>' + metrics.weekTotal + '</strong></p></div></div>'
+            + '<ol class="metrics-list">' + ((metrics.today || []).length
+              ? metrics.today.map(row => '<li><span>' + row.page.replace(/[<>&]/g, '') + '</span><b>' + row.count + '</b></li>').join('')
+              : '<li class="metrics-empty">Бүгін әзірге дерек жоқ.</li>') + '</ol>';
+          dashboard.append(card);
+        })
+        .catch(() => {});
     })
     .catch(error => {
       status.textContent = error.message;

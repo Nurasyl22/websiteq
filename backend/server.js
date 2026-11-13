@@ -44,6 +44,7 @@ const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID || undefined);
 let gameQuestions = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-questions.json'), 'utf8'));
 let gameAnswers = JSON.parse(await readFile(path.join(CONTENT_DIR, 'game-answers.json'), 'utf8'));
 let wordGames = JSON.parse(await readFile(path.join(CONTENT_DIR, 'word-games.json'), 'utf8'));
+let debateCases = JSON.parse(await readFile(path.join(CONTENT_DIR, 'debate-cases.json'), 'utf8'));
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
 const loginAttempts = new Map();
 const aiAttempts = new Map();
@@ -303,6 +304,25 @@ function userByEmail(email) {
 function passwordIsValid(password) {
   return typeof password === 'string' && password.length >= 8 && password.length <= 128;
 }
+function refCodeFor(user) {
+  if (!user.refCode) user.refCode = randomBytes(4).toString('hex').toUpperCase();
+  return user.refCode;
+}
+// Қарапайым аналитика: күніне бет ашулар саны (жеке дерек сақталмайды).
+let metricsTimer = null;
+function trackPageView(page) {
+  const day = todayInKazakhstan();
+  userDb.metrics ||= {};
+  userDb.metrics[day] ||= {};
+  userDb.metrics[day][page] = (Number(userDb.metrics[day][page]) || 0) + 1;
+  if (!metricsTimer) {
+    metricsTimer = setTimeout(async () => {
+      metricsTimer = null;
+      try { await saveUsers(); } catch { /* келесі сәтте қайта жазылады */ }
+    }, 60000);
+    if (typeof metricsTimer.unref === 'function') metricsTimer.unref();
+  }
+}
 function parseProfile(value) {
   const name = String(value?.name || '').trim().replace(/\s+/g, ' ');
   const gender = String(value?.gender || '');
@@ -348,6 +368,25 @@ function weekStartInKazakhstan(day) {
   date.setUTCDate(date.getUTCDate() - offset);
   return date.toISOString().slice(0, 10);
 }
+// Апталық тапсырма: негізгі квиз + екі шағын ойын 80%+ орындалса — 100 XP (аптасына бір рет).
+function applyWeeklyChallenge(progress, today) {
+  const week = weekStartInKazakhstan(today);
+  const key = `weekly:${week}`;
+  progress.done ||= {};
+  progress.completed ||= [];
+  if (progress.done[key]) return 0;
+  const kinds = new Set(
+    progress.completed
+      .filter(item => typeof item.date === 'string' && item.date >= week && Number(item.score) >= 8)
+      .map(item => item.kind)
+  );
+  if (!(kinds.has('quiz') && kinds.has('author') && kinds.has('continuation'))) return 0;
+  progress.done[key] = today;
+  progress.xp = (Number(progress.xp) || 0) + 100;
+  progress.completed.unshift({ id: key, kind: 'weekly', title: 'Апталық тапсырма: 3 ойын 80%+', date: today, score: 3, xp: 100 });
+  progress.completed = progress.completed.slice(0, 200);
+  return 100;
+}
 async function hashPassword(password, salt = randomBytes(16).toString('hex')) {
   const derived = await scrypt(password, salt, 64);
   return `${salt}:${derived.toString('hex')}`;
@@ -388,7 +427,7 @@ async function serveStatic(req, res, pathname) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...SECURITY_HEADERS });
     return res.end('Әкімші рұқсаты қажет.');
   }
-  if (lower.endsWith('.html') && lower !== '/login.html' && !user) {
+  if (lower.endsWith('.html') && lower !== '/login.html' && lower !== '/offline.html' && !user) {
     res.writeHead(302, { Location: '/login.html', 'Cache-Control': 'no-store' });
     return res.end();
   }
@@ -488,6 +527,25 @@ const server = createServer(async (req, res) => {
         quizzes: users.reduce((sum, account) => sum + account.runs, 0)
       } });
     }
+    if (req.method === 'POST' && url.pathname === '/api/metrics') {
+      const body = await readBody(req).catch(() => ({}));
+      const page = String(body.path || '').slice(0, 80);
+      if (!page.startsWith('/')) return json(res, 400, { message: 'Жол жарамсыз.' });
+      trackPageView(page);
+      return json(res, 204, {});
+    }
+    if (req.method === 'GET' && url.pathname === '/api/admin/metrics') {
+      const user = getSession(req);
+      if (!isAdmin(user)) return json(res, 403, { message: 'Әкімші рұқсаты қажет.' });
+      const days = Object.keys(userDb.metrics || {}).sort().slice(-7);
+      const today = todayInKazakhstan();
+      const todayRows = Object.entries((userDb.metrics || {})[today] || {})
+        .map(([page, count]) => ({ page, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+      const weekTotal = days.reduce((sum, day) => sum + Object.values(userDb.metrics[day] || {}).reduce((inner, value) => inner + (Number(value) || 0), 0), 0);
+      return json(res, 200, { today: todayRows, weekTotal, days });
+    }
     if (url.pathname.startsWith('/api/admin/') && url.pathname !== '/api/admin/overview') {
       const admin = getSession(req);
       if (!admin) return json(res, 401, { message: 'Алдымен жүйеге кіріңіз.' });
@@ -564,10 +622,116 @@ const server = createServer(async (req, res) => {
       }
       return json(res, 404, { message: 'Әкімші API жолы табылмады.' });
     }
+    if (req.method === 'GET' && url.pathname === '/api/leaderboard') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Лидербордты көру үшін жүйеге кіріңіз.' });
+      const today = todayInKazakhstan();
+      const week = weekStartInKazakhstan(today);
+      const users = Object.values(userDb.users).map(account => {
+        const progress = account.progress || {};
+        const weeklyXp = (progress.completed || [])
+          .filter(item => typeof item.date === 'string' && item.date >= week)
+          .reduce((sum, item) => sum + (Number(item.xp) || 0), 0);
+        return {
+          name: (account.profile && account.profile.name) || 'Оқушы',
+          xp: Number(progress.xp) || 0,
+          weeklyXp,
+          streak: Number(progress.streak) || 0,
+          me: account.sub === user.sub
+        };
+      }).sort((a, b) => b.weeklyXp - a.weeklyXp || b.xp - a.xp).slice(0, 10);
+      return json(res, 200, { week, users, me: users.findIndex(item => item.me) });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/auth/export.csv') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Жүктеу үшін жүйеге кіріңіз.' });
+      const rows = [['Күні', 'Түрі', 'Тапсырма', 'Ұпай', 'XP']];
+      for (const item of (user.progress?.completed || []).slice().reverse()) {
+        rows.push([
+          String(item.date || ''),
+          String(item.kind || ''),
+          String(item.title || ''),
+          String(item.score ?? ''),
+          String(item.xp ?? '')
+        ]);
+      }
+      const csv = '\uFEFF' + rows.map(row => row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+      res.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="sheshen-natizheler.csv"',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        ...SECURITY_HEADERS
+      });
+      return res.end(csv);
+    }
+    if (url.pathname === '/api/classes' && req.method === 'GET') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Сынып ақпараты үшін жүйеге кіріңіз.' });
+      userDb.classes ||= {};
+      const mine = Object.entries(userDb.classes)
+        .filter(([, item]) => item.owner === user.sub)
+        .map(([code, item]) => ({ code, name: item.name, count: item.members.length }));
+      const joined = Object.entries(userDb.classes)
+        .filter(([, item]) => item.members.includes(user.sub))
+        .map(([code, item]) => ({ code, name: item.name }));
+      return json(res, 200, { isTeacher: isAdmin(user), mine, joined });
+    }
+    if (url.pathname === '/api/classes' && req.method === 'POST') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Сынып құру үшін жүйеге кіріңіз.' });
+      if (!isAdmin(user)) return json(res, 403, { message: 'Сыныпты тек мұғалім (әкімші) құра алады.' });
+      const body = await readBody(req);
+      const name = String(body.name || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+      if (name.length < 2) return json(res, 400, { message: 'Сынып атауын енгізіңіз.' });
+      userDb.classes ||= {};
+      let code;
+      do { code = randomBytes(3).toString('hex').toUpperCase(); } while (userDb.classes[code]);
+      userDb.classes[code] = { name, owner: user.sub, createdAt: new Date().toISOString(), members: [] };
+      await saveUsers();
+      return json(res, 201, { code, name });
+    }
+    if (url.pathname === '/api/classes/join' && req.method === 'POST') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Сыныпқа қосылу үшін жүйеге кіріңіз.' });
+      const body = await readBody(req);
+      const code = String(body.code || '').trim().toUpperCase().slice(0, 12);
+      userDb.classes ||= {};
+      const klass = userDb.classes[code];
+      if (!klass) return json(res, 404, { message: 'Сынып коды табылмады.' });
+      if (!klass.members.includes(user.sub)) {
+        klass.members.push(user.sub);
+        await saveUsers();
+      }
+      return json(res, 200, { code, name: klass.name });
+    }
+    if (url.pathname.startsWith('/api/classes/') && req.method === 'GET') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Сыныпты көру үшін жүйеге кіріңіз.' });
+      const code = decodeURIComponent(url.pathname.slice('/api/classes/'.length)).toUpperCase().slice(0, 12);
+      const klass = (userDb.classes || {})[code];
+      if (!klass) return json(res, 404, { message: 'Сынып табылмады.' });
+      if (klass.owner !== user.sub && !isAdmin(user)) return json(res, 403, { message: 'Бұл сыныпты көруге рұқсат жоқ.' });
+      const members = klass.members.map(sub => {
+        const account = userDb.users[sub];
+        if (!account) return null;
+        const progress = account.progress || {};
+        return {
+          name: (account.profile && account.profile.name) || 'Оқушы',
+          xp: Number(progress.xp) || 0,
+          streak: Number(progress.streak) || 0
+        };
+      }).filter(Boolean).sort((a, b) => b.xp - a.xp);
+      return json(res, 200, { code, name: klass.name, members });
+    }
     if (req.method === 'GET' && url.pathname === '/api/auth/profile') {
       const user = getSession(req);
       if (!user) return json(res, 401, { message: 'Профильді көру үшін жүйеге кіріңіз.' });
-      return json(res, 200, { email: user.email, profile: user.profile || null });
+      const hadCode = Boolean(user.refCode);
+      const refCode = refCodeFor(user);
+      if (!hadCode) await saveUsers();
+      const referrals = Object.values(userDb.users).filter(account => account.referredBy === user.sub).length;
+      return json(res, 200, { email: user.email, profile: user.profile || null, refCode, referrals });
     }
     if (req.method === 'POST' && url.pathname === '/api/auth/profile') {
       const user = getSession(req);
@@ -583,6 +747,16 @@ const server = createServer(async (req, res) => {
       user.progress ||= blankProgress();
       if (upgradeTodaysQuizRewards(user.progress, todayInKazakhstan())) await saveUsers();
       return json(res, 200, { progress: user.progress });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/auth/cases') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Дау ойыны үшін жүйеге кіріңіз.' });
+      const today = todayInKazakhstan();
+      const done = (user.progress?.completed || []).some(item => item.id === `case:${today}`);
+      return json(res, 200, {
+        done,
+        cases: debateCases.map(({ answer, explanation, ...rest }) => rest)
+      });
     }
     if (req.method === 'GET' && url.pathname === '/api/auth/game-questions') {
       const user = getSession(req);
@@ -617,10 +791,11 @@ const server = createServer(async (req, res) => {
       const kind = String(body.kind || '');
       const eventId = String(body.eventId || '');
       const title = String(body.title || '').trim().slice(0, 120);
-      if (!['daily', 'quiz'].includes(kind) || !/^[\w:-]{1,100}$/.test(eventId) || !title) {
+      if (!['daily', 'quiz', 'case'].includes(kind) || !/^[\w:-]{1,100}$/.test(eventId) || !title) {
         return json(res, 400, { message: 'Үлгерім деректері дұрыс емес.' });
       }
       let score = 1;
+      let caseResults = null;
       if (kind === 'quiz') {
         const answers = body.answers;
         const challenge = user.activeQuiz;
@@ -643,6 +818,23 @@ const server = createServer(async (req, res) => {
         }
         score = challengeQuestions.reduce((total, question) => total + Number(answerMap.get(question.id) === gameAnswers[question.id]), 0);
       }
+      if (kind === 'case') {
+        const answers = body.answers;
+        if (!Array.isArray(answers) || answers.length !== debateCases.length) return json(res, 400, { message: 'Барлық кейске жауап беріңіз.' });
+        const caseAnswers = new Map();
+        for (const answer of answers) {
+          if (!answer || typeof answer.caseId !== 'string' || typeof answer.optionId !== 'string' || caseAnswers.has(answer.caseId)) return json(res, 400, { message: 'Жауаптардың пішімі қате.' });
+          caseAnswers.set(answer.caseId, answer.optionId);
+        }
+        if (caseAnswers.size !== debateCases.length || debateCases.some(item => !caseAnswers.has(item.id))) return json(res, 400, { message: 'Кейстер сәйкес емес.' });
+        score = debateCases.reduce((total, item) => total + Number(caseAnswers.get(item.id) === item.answer), 0);
+        caseResults = debateCases.map(item => ({
+          id: item.id,
+          correct: caseAnswers.get(item.id) === item.answer,
+          answer: item.answer,
+          explanation: item.explanation
+        }));
+      }
       user.progress ||= blankProgress();
       const progress = user.progress;
       const today = todayInKazakhstan();
@@ -663,6 +855,7 @@ const server = createServer(async (req, res) => {
         if (weekId < activeWeek && (!week.ready || progress.done[`weekly:${weekId}`])) delete progress.weeklyScores[weekId];
       }
       const validId = kind === 'daily' ? eventId === `daily:${today}`
+        : kind === 'case' ? eventId === `case:${today}`
         : new RegExp(`^quiz:${today}:[12]$`).test(eventId);
       if (!validId) return json(res, 400, { message: 'Бұл тапсырманың ID-і дұрыс емес.' });
       if (progress.done[eventId]) return json(res, 200, { saved: false, progress, duplicate: true });
@@ -685,8 +878,9 @@ const server = createServer(async (req, res) => {
       progress.done[eventId] = today;
       progress.completed.unshift(...completed);
       progress.completed = progress.completed.slice(0, 200);
+      applyWeeklyChallenge(progress, today);
       await saveUsers();
-      return json(res, 201, { saved: true, progress });
+      return json(res, 201, { saved: true, progress, ...(caseResults ? { caseResults } : {}) });
     }
     if (req.method === 'GET' && url.pathname === '/api/auth/word-games') {
       const user = getSession(req);
@@ -719,7 +913,7 @@ const server = createServer(async (req, res) => {
       const bank = new Map(wordGames.map(item => [item.id, item])); const score = challenge.ids.reduce((total, id) => { const item = bank.get(id); return total + Number(answers.get(id) === (type === 'author' ? item.author : item.end)); }, 0);
       if (progress.dailyXpDate !== today) { progress.dailyXpDate = today; progress.dailyXp = 0; } progress.dailyXp = Number(progress.dailyXp) || 0;
       const yesterdayDate = new Date(`${today}T00:00:00.000Z`); yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1); const yesterday = yesterdayDate.toISOString().slice(0, 10); if (progress.lastActiveDate !== today) progress.streak = progress.lastActiveDate === yesterday ? (progress.streak || 0) + 1 : 1; progress.lastActiveDate = today;
-      const xp = Math.min(score * 5, Math.max(0, 150 - progress.dailyXp)); progress.xp = (Number(progress.xp) || 0) + xp; progress.dailyXp += xp; progress.done[eventId] = today; progress.completed.unshift({ id: eventId, kind: type, title: type === 'author' ? 'Сөз авторын тап' : 'Сөйлемді жалғастыр', date: today, score, xp }); progress.completed = progress.completed.slice(0, 200); delete user.activeWordGames[type]; await saveUsers(); return json(res, 201, { saved: true, progress, score, xp });
+      const xp = Math.min(score * 5, Math.max(0, 150 - progress.dailyXp)); progress.xp = (Number(progress.xp) || 0) + xp; progress.dailyXp += xp; progress.done[eventId] = today; progress.completed.unshift({ id: eventId, kind: type, title: type === 'author' ? 'Сөз авторын тап' : 'Сөйлемді жалғастыр', date: today, score, xp }); progress.completed = progress.completed.slice(0, 200); delete user.activeWordGames[type]; applyWeeklyChallenge(progress, today); await saveUsers(); return json(res, 201, { saved: true, progress, score, xp });
     }
     const authIp = clientIp(req);
     if (req.method === 'POST' && url.pathname === '/api/auth/google' && limited('google', authIp, 30, 15 * 60 * 1000)) return json(res, 429, { message: 'Сұрау тым көп. 15 минуттан кейін қайталап көріңіз.' });
@@ -743,6 +937,16 @@ const server = createServer(async (req, res) => {
       const user = { sub: identity.sub, email: identity.email, profile, passwordHash: await hashPassword(body.password), createdAt: new Date().toISOString() };
       if (userDb.users[identity.sub] || userByEmail(identity.email)) return json(res, 409, { message: 'Бұл Gmail бұрын тіркелген. Кіру бөліміне өтіңіз.' });
       userDb.users[identity.sub] = user;
+      const invitedBy = String(body.ref || '').trim().toUpperCase().slice(0, 12);
+      if (invitedBy) {
+        const referrer = Object.values(userDb.users).find(account => account.refCode && String(account.refCode).toUpperCase() === invitedBy && account.sub !== user.sub);
+        if (referrer) {
+          referrer.progress ||= blankProgress();
+          referrer.progress.xp = (Number(referrer.progress.xp) || 0) + 50;
+          referrer.progress.referrals = (Number(referrer.progress.referrals) || 0) + 1;
+          user.referredBy = referrer.sub;
+        }
+      }
       await saveUsers();
       return json(res, 201, { authenticated: true }, { 'Set-Cookie': cookieOptions(sessionFor(user), Math.floor(SESSION_MS / 1000)) });
     }
