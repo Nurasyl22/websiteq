@@ -1,7 +1,7 @@
 // Фаза 7: i18n, SEO, қолжетімділік және PWA тесттері.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer, makeClient } from './helpers.js';
@@ -109,6 +109,93 @@ describe('Фаза 7.6: SEO', () => {
       const html = await readFile(path.join(FRONTEND, page.path), 'utf8');
       assert.ok(html.includes('og:image'), `${page.path}: og:image жоқ`);
     }
+  });
+});
+
+describe('Навигация: барлық беттерден жаңа беттерге жол бар', () => {
+  // nav.js ішіндегі тізім — навигацияның жалғыз дереккөзі.
+  const navSource = async () => readFile(path.join(FRONTEND, 'scripts', 'nav.js'), 'utf8');
+
+  // Басты мәзірде тұрақты тұратын беттер.
+  const CORE = ['index.html', 'ne.html', 'tarih.html', 'turler.html', 'tulga.html', 'jinak.html', 'oyin.html', 'derek.html'];
+
+  // Басты мәзірге сыймайтын, бірақ «Оқу» мәзірінен қолжетімді болуы тиіс беттер.
+  const IN_MORE_MENU = [
+    'review.html', 'flashcards.html', 'graph.html', 'diagnostic.html',
+    'league.html', 'duel.html', 'contest.html', 'badges.html', 'dau.html',
+    'classroom.html', 'assignments.html', 'invite.html', 'feedback.html', 'telegram.html'
+  ];
+
+  test('nav.js басты сілтемелердің толық тізімін қамтиды', async () => {
+    const source = await navSource();
+    for (const page of CORE) {
+      assert.ok(source.includes(`'${page}'`), `nav.js-те ${page} жоқ`);
+    }
+  });
+
+  test('nav.js «Оқу» мәзірінде жаңа беттердің барлығы бар', async () => {
+    const source = await navSource();
+    const missing = IN_MORE_MENU.filter(page => !source.includes(`'${page}'`));
+    assert.deepEqual(missing, [], `«Оқу» мәзірінде жетіспейді: ${missing.join(', ')}`);
+  });
+
+  test('«Оқу» мәзірінің әр сілтемесі нақты файлға сілтейді', async () => {
+    const source = await navSource();
+    const listed = [...source.matchAll(/href:\s*'([a-z0-9-]+\.html)'/g)].map(match => match[1]);
+    assert.ok(listed.length >= IN_MORE_MENU.length, `табылған сілтеме: ${listed.length}`);
+    for (const page of listed) {
+      const exists = await stat(path.join(FRONTEND, page)).then(s => s.isFile()).catch(() => false);
+      assert.ok(exists, `nav.js сілтемесі жоқ файлға көрсетеді: ${page}`);
+    }
+  });
+
+  test('навигациясы бар әр бет nav.js және бургер қамтиды', async () => {
+    for (const file of await allHtml()) {
+      const html = await readFile(file, 'utf8');
+      if (!html.includes('id="siteNav"')) continue;
+      const name = path.basename(file);
+      assert.ok(html.includes('scripts/nav.js'), `${name}: nav.js жүктелмейді`);
+      // Бургер nav.js қосады, бірақ оның стилі бар болуы керек.
+      assert.ok(html.includes('styles/a11y.css'), `${name}: a11y.css жоқ`);
+    }
+  });
+
+  test('nav.js жетіспейтін сілтемелерді өзі қосады', async () => {
+    const source = await navSource();
+    // ensureBaseNav: бар сілтемелерге тимей, жоқтарын толықтырады.
+    assert.ok(source.includes('ensureBaseNav'), 'толықтыру функциясы жоқ');
+    assert.ok(source.includes('nav.querySelector(`a[data-nav="${item.file}"]`)') ||
+              source.includes("a[data-nav=\"${item.file}\"]"), 'бар сілтемені тексеру жоқ');
+    assert.ok(source.includes("document.getElementById('bg')") || source.includes('nav.querySelector(\'#bg\')'),
+      'бургерді тексеру жоқ');
+  });
+
+  test('nav.js түбір жолын тұлға беттерінде дұрыс есептейді', async () => {
+    const source = await navSource();
+    // /tulgalar/<slug>/ ішінен шығу үшін '../../' керек.
+    assert.ok(source.includes("'../../'"), 'тереңдік жолы жоқ');
+    assert.match(source, /\\\/tulgalar\\\//, 'тұлға бетін анықтау жоқ');
+  });
+
+  test('«Оқу» мәзірінің CSS-і бар және nav кесуін болдырмайды', async () => {
+    const css = await readFile(path.join(FRONTEND, 'styles', 'styles.css'), 'utf8');
+    assert.ok(css.includes('.nav-more-menu'), 'nav-more-menu стилі жоқ');
+    assert.ok(css.includes('.nav-more-link'), 'nav-more-link стилі жоқ');
+    // Ашылмалы мәзір #siteNav-тан шығады: overflow-x:auto оны қиып тастайды.
+    assert.ok(css.includes('#siteNav{overflow:visible}'), 'nav кесуін болдырмайтын ереже жоқ');
+  });
+
+  test('барлық бетте навигация табылады', async () => {
+    // login/offline/verify сияқты жеке беттерде мәзір жоқ — олар санамаланбайды.
+    const EXEMPT = new Set(['login.html', 'offline.html', 'admin.html']);
+    const missing = [];
+    for (const file of await allHtml()) {
+      const name = path.basename(file);
+      if (EXEMPT.has(name)) continue;
+      const html = await readFile(file, 'utf8');
+      if (!html.includes('id="siteNav"')) missing.push(name);
+    }
+    assert.deepEqual(missing, [], `навигация жоқ беттер: ${missing.join(', ')}`);
   });
 });
 
