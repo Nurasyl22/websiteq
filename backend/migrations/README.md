@@ -9,7 +9,6 @@
 | `001_init.sql` | Негізгі кестелер: `users`, `profiles`, `progress`, `completed_items`, `quiz_attempts`, `ai_chats`, `user_prefs`, `metrics`, `app_meta` |
 | `002_learning.sql` | Оқу: `review_items` (spaced repetition), `flashcard_state`, `diagnostic_attempts` |
 | `003_gamification.sql` | Ойын: `user_badges`, `duel_matches`, `speech_contests`, `certificates`, `classes`, `class_members`, `assignments`, `assignment_status`, `ai_reports`, `feedback` |
-| `004_telegram.sql` | Telegram: `telegram_links`, `telegram_link_codes` |
 
 ## Іске қосу
 

@@ -1,8 +1,8 @@
-// Фаза 8: ашық API, шақыру, кері байланыс және Telegram тесттері.
+// Фаза 8: ашық API, шақыру және кері байланыс тесттері.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, makeClient, hashPasswordForTest } from './helpers.js';
-import { paginate, applyReferral, createTelegramCode, dailyWord, createFeedback, publicPerson, REFERRAL_XP } from '../src/services/growth-service.js';
+import { paginate, applyReferral, dailyWord, createFeedback, publicPerson, REFERRAL_XP } from '../src/services/growth-service.js';
 
 const blankProgress = () => ({
   xp: 0, runs: 0, best: 0, streak: 0, lastActiveDate: '', dailyXpDate: '', dailyXp: 0,
@@ -82,14 +82,6 @@ describe('Фаза 8: growth-service (бірлік)', () => {
   test('белгісіз код табылмайды', () => {
     const db = { users: { a: { sub: 'a', refCode: 'AAA111', progress: blankProgress() } } };
     assert.equal(applyReferral(db, { referrerCode: 'ZZZ999', newUserSub: 'b', today: '2026-01-15' }).ok, false);
-  });
-
-  test('Telegram коды 15 минутқа жарамды', () => {
-    const now = Date.now();
-    const code = createTelegramCode('user-1', now);
-    assert.match(code.code, /^[A-F0-9]{8}$/);
-    assert.equal(code.userId, 'user-1');
-    assert.equal(code.expiresAt - now, 15 * 60 * 1000);
   });
 
   test('dailyWord күнге тұрақты', () => {
@@ -227,21 +219,6 @@ describe('Фаза 8: API тесттері', () => {
     assert.equal(data.refCode, 'INVITE1');
     assert.ok(data.inviteLink.includes('INVITE1'));
     assert.equal(data.xpPerInvite, REFERRAL_XP);
-  });
-
-  test('Telegram бапталмаған болса 503', async () => {
-    const client = await login('g1@example.com');
-    const { status, data } = await client.request('/api/auth/telegram/link', { method: 'POST' });
-    assert.equal(status, 503);
-    assert.equal(data.configured, false);
-  });
-
-  test('Telegram күйі: байланыспаған', async () => {
-    const client = await login('g1@example.com');
-    const { status, data } = await client.request('/api/auth/telegram');
-    assert.equal(status, 200);
-    assert.equal(data.configured, false);
-    assert.equal(data.linked, false);
   });
 
   test('sitemap жаңартылған (жария беттер)', async () => {

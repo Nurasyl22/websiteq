@@ -11,7 +11,7 @@
   let credential = '';
   let gmail = '';
 
-  // Кіруден кейін қайда қайта ораламыз: `?next=/telegram.html?link=K7M2QX9B`.
+  // Кіруден кейін қауіпсіз түрде берілген жергілікті жолға қайта ораламыз.
   // Тек жергілікті жол қабылданады (ашық редиректке жол бермейміз).
   const afterAuth = () => {
     const next = new URLSearchParams(location.search).get('next') || '';

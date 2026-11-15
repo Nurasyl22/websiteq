@@ -226,8 +226,7 @@
         { href: 'classroom.html', icon: '🏫', label: { kk: 'Сынып', ru: 'Класс', en: 'Class' } },
         { href: 'assignments.html', icon: '📋', label: { kk: 'Тапсырмалар', ru: 'Задания', en: 'Tasks' } },
         { href: 'invite.html', icon: '🤝', label: { kk: 'Достарды шақыру', ru: 'Пригласить', en: 'Invite' } },
-        { href: 'feedback.html', icon: '✉️', label: { kk: 'Кері байланыс', ru: 'Обратная связь', en: 'Feedback' } },
-        { href: 'telegram.html', icon: '📨', label: { kk: 'Telegram', ru: 'Telegram', en: 'Telegram' } }
+        { href: 'feedback.html', icon: '✉️', label: { kk: 'Кері байланыс', ru: 'Обратная связь', en: 'Feedback' } }
       ]
     }
   ];

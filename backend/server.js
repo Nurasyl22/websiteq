@@ -12,10 +12,9 @@ import { generateAI, generateAIStream, aiProviderStatus, isAboutSelf, SELF_ANSWE
 import { buildIndex, buildDocuments, buildContext } from './src/services/rag-service.js';
 import * as aiCache from './src/services/ai-cache.js';
 import {
-  publicPerson, publicQuote, paginate, applyReferral, createTelegramCode,
+  publicPerson, publicQuote, paginate, applyReferral,
   dailyWord, createFeedback, REFERRAL_XP
 } from './src/services/growth-service.js';
-import { consumeChatLinkCode, linkTelegramAccount, pruneChatLinkCodes } from './src/services/telegram-link.js';
 import { moderate, offTopic, BLOCK_MESSAGE, OFF_TOPIC_MESSAGE } from './src/services/moderation.js';
 import { HttpError, text, integer, oneOf, id as validateId, email as validateEmail, array as validateArray } from './validation.js';
 import { log, errorInfo, appendAudit, readAudit, captureException, initSentry } from './logger.js';
@@ -36,8 +35,6 @@ import { randomBytes as randomToken } from 'node:crypto';
 import { grantXp } from './src/models/progress.js';
 import { isoWeek } from './src/models/user.js';
 import { validateEnv } from './src/config/env.js';
-import { createTelegramApi, isValidBotToken } from './src/services/telegram-api.js';
-import { createTelegramBot, createBotState, sendDailyWord, sendDailyReminder, BOT_SCHEDULE } from './src/services/telegram-service.js';
 
 const { Pool } = pg;
 
@@ -306,71 +303,6 @@ async function saveAdminContent(next) {
   } catch (error) { await client.query('ROLLBACK'); throw error; }
   finally { client.release(); }
 }
-
-// ══ Telegram бот ═══════════════════════════════════════════════════════════
-// Токен тек env-де. Бос болса бот өшірулі тұрады, қалған сайт қалыпты
-// жұмыс істейді (кіру мен ойындарға қатысы жоқ).
-//
-// Маршруттау: Telegram вебхугі де, `telegram-bot.js` релесі де БІР жолға
-// (`POST /api/telegram/webhook`) келеді — сол себепті барлық күй серверде
-// болады және екі режимді ауыстыру деректі бұзбайды.
-const TELEGRAM_TOKEN = String(env.TELEGRAM_BOT_TOKEN || '').trim();
-const TELEGRAM_CONFIGURED = Boolean(TELEGRAM_TOKEN) && isValidBotToken(TELEGRAM_TOKEN);
-// TELEGRAM_API_ORIGIN — тек тесттер мен жергілікті Bot API эмуляторы үшін.
-// Өндірісте бос қалады (әдепкі: https://api.telegram.org).
-const TELEGRAM_API_ORIGIN = /^https?:\/\//i.test(String(env.TELEGRAM_API_ORIGIN || ''))
-  ? String(env.TELEGRAM_API_ORIGIN).replace(/\/+$/, '')
-  : undefined;
-const telegramApi = createTelegramApi({
-  token: TELEGRAM_CONFIGURED ? TELEGRAM_TOKEN : '',
-  ...(TELEGRAM_API_ORIGIN ? { origin: TELEGRAM_API_ORIGIN } : {})
-});
-let telegramBot = null;
-
-function telegramSiteUrl() {
-  return String(env.PUBLIC_ORIGIN || env.SITE_URL || 'https://zhaik.xyz').replace(/\/+$/, '');
-}
-
-let quotesCatalog = [];
-try {
-  quotesCatalog = JSON.parse(await readFile(path.join(CONTENT_DIR, 'quotes.json'), 'utf8'));
-} catch { quotesCatalog = []; }
-
-/** Күн сөзі (жоспарлаушы да, команда да бір функцияны қолданады). */
-function telegramDailyWord(day) {
-  // dailyWord() growth-service-тен импортталған (күнге тұрақты таңдау).
-  return { day, word: dailyWord(quotesCatalog, day) };
-}
-
-function buildTelegramBot() {
-  if (!TELEGRAM_CONFIGURED) return null;
-  return createTelegramBot({
-    api: telegramApi,
-    userDb,
-    saveUsers,
-    content: {
-      quotes: quotesCatalog,
-      gameQuestions,
-      gameAnswers,
-      wordGames,
-      debateCases,
-      people: peopleCatalog
-    },
-    ai: {
-      ready: () => aiProviderStatus().length > 0,
-      ask: async prompt => (await generateAI(prompt, 'chat', [], 'medium')).answer,
-      moderate,
-      isAboutSelf,
-      selfAnswer: SELF_ANSWER,
-      blockMessage: BLOCK_MESSAGE
-    },
-    today: todayInKazakhstan,
-    siteUrl: telegramSiteUrl(),
-    log,
-    state: createBotState()
-  });
-}
-telegramBot = buildTelegramBot();
 
 // app_state кілт-мәні қоймасына жалпы қатынас (аудит-лог, контент және т.б.).
 // Жадтағы дерекқор режимінде (DATABASE_URL жоқ) сол файлға қосымша кілттер
@@ -917,143 +849,6 @@ const server = createServer(async (req, res) => {
         earnedXp: log.length * REFERRAL_XP,
         invitedNames: invited.slice(0, 20).map(account => (account.profile && account.profile.name) || 'Оқушы')
       });
-    }
-
-    // ── Telegram: байланыстыру кодын алу ─────────────────────────────────
-    if (req.method === 'POST' && url.pathname === '/api/auth/telegram/link') {
-      const user = getSession(req);
-      if (!user) return json(res, 401, { message: 'Telegram-ды байланыстыру үшін жүйеге кіріңіз.' });
-      if (!TELEGRAM_CONFIGURED) {
-        return json(res, 503, { message: 'Telegram боты бапталмаған. TELEGRAM_BOT_TOKEN орта айнымалысы қажет.', configured: false });
-      }
-      const code = createTelegramCode(user.sub);
-      userDb.telegramCodes ||= {};
-      const now = Date.now();
-      for (const [key, value] of Object.entries(userDb.telegramCodes)) {
-        if (value.expiresAt < now) delete userDb.telegramCodes[key];
-      }
-      // Шексіз өсуге жол бермейміз: бір қолданушының алдыңғы кодтары қалады,
-      // бірақ жалпы сан 500-ден аспайды (ең ескілері өшеді).
-      const issued = Object.entries(userDb.telegramCodes);
-      if (issued.length > 500) {
-        issued.sort((a, b) => Number(a[1].createdAt) - Number(b[1].createdAt));
-        for (const [key] of issued.slice(0, issued.length - 500)) delete userDb.telegramCodes[key];
-      }
-      pruneChatLinkCodes(userDb, { now });
-      userDb.telegramCodes[code.code] = code;
-      await saveUsers();
-      const botName = env.TELEGRAM_BOT_USERNAME || 'sheshen_soz_bot';
-      return json(res, 201, {
-        code: code.code,
-        expiresAt: code.expiresAt,
-        botUrl: 'https://t.me/' + botName + '?start=' + code.code,
-        message: 'Кодты Telegram ботқа жіберіңіз: 15 минут ішінде жарамды.'
-      });
-    }
-    if (req.method === 'GET' && url.pathname === '/api/auth/telegram') {
-      const user = getSession(req);
-      if (!user) return json(res, 401, { message: 'Жүйеге кіріңіз.' });
-      const link = (userDb.telegramLinks || {})[user.sub] || null;
-      return json(res, 200, {
-        configured: TELEGRAM_CONFIGURED,
-        linked: Boolean(link),
-        username: link ? link.username : null,
-        dailyWord: link ? link.dailyWord !== false : true,
-        reminders: link ? link.reminders !== false : true,
-        botUsername: env.TELEGRAM_BOT_USERNAME || 'sheshen_soz_bot'
-      });
-    }
-    // ── Telegram: бот берген кодты сайттан растау (бір қадам) ────────────
-    // Ботта `/link` → бот чатқа код жібереді → қолданушы оны осында енгізеді.
-    // Екі жақты растау сақталады: кодты тек сол чаттағы адам көреді.
-    if (req.method === 'POST' && url.pathname === '/api/auth/telegram/claim') {
-      const user = getSession(req);
-      if (!user) return json(res, 401, { message: 'Байланыстыру үшін жүйеге кіріңіз.' });
-      if (!TELEGRAM_CONFIGURED) {
-        return json(res, 503, { message: 'Telegram боты бапталмаған. TELEGRAM_BOT_TOKEN орта айнымалысы қажет.', configured: false });
-      }
-      if (limited('telegram-claim', user.sub, 10, 15 * 60 * 1000)) {
-        return json(res, 429, { message: 'Әрекет тым көп. 15 минуттан кейін қайталап көріңіз.' });
-      }
-      const body = await readBody(req);
-      const result = consumeChatLinkCode(userDb, body.code);
-      if (!result.ok) {
-        const message = result.reason === 'expired'
-          ? 'Кодтың уақыты өтті. Ботқа /link жіберіп, жаңа код алыңыз.'
-          : result.reason === 'missing'
-            ? 'Кодты енгізіңіз.'
-            : 'Код табылмады. Ботқа /link жіберіп, жаңа код алыңыз.';
-        await saveUsers();
-        return json(res, result.reason === 'expired' ? 410 : 404, { message, code: result.reason });
-      }
-      // Қолданушы бұрын басқа чатқа байланысқан болса — ескі жазба осыныкі болып жаңарады.
-      const previous = (userDb.telegramLinks || {})[user.sub];
-      const link = linkTelegramAccount(userDb, {
-        sub: user.sub,
-        chatId: result.entry.chatId,
-        username: result.entry.username,
-        firstName: result.entry.firstName
-      });
-      await saveUsers();
-      log.info('telegram.claimed', { sub: user.sub, chat: String(link.chatId), reconnected: Boolean(previous) });
-      return json(res, 200, {
-        linked: true,
-        username: link.username || null,
-        dailyWord: link.dailyWord !== false,
-        reminders: link.reminders !== false,
-        message: 'Байланыстырылды! Енді XP, күн қатары және жетістіктер осы аккаунтта есептеледі.'
-      });
-    }
-    // Хабарлама баптаулары (күн сөзі / еске салу).
-    if (req.method === 'PATCH' && url.pathname === '/api/auth/telegram') {
-      const user = getSession(req);
-      if (!user) return json(res, 401, { message: 'Жүйеге кіріңіз.' });
-      const link = (userDb.telegramLinks || {})[user.sub];
-      if (!link) return json(res, 404, { message: 'Алдымен Telegram аккаунтын байланыстырыңыз.' });
-      const body = await readBody(req);
-      if (typeof body.dailyWord === 'boolean') link.dailyWord = body.dailyWord;
-      if (typeof body.reminders === 'boolean') link.reminders = body.reminders;
-      link.updatedAt = new Date().toISOString();
-      await saveUsers();
-      return json(res, 200, {
-        saved: true,
-        dailyWord: link.dailyWord !== false,
-        reminders: link.reminders !== false
-      });
-    }
-    if (req.method === 'DELETE' && url.pathname === '/api/auth/telegram') {
-      const user = getSession(req);
-      if (!user) return json(res, 401, { message: 'Жүйеге кіріңіз.' });
-      if ((userDb.telegramLinks || {})[user.sub]) {
-        delete userDb.telegramLinks[user.sub];
-        await saveUsers();
-      }
-      return json(res, 200, { unlinked: true });
-    }
-
-    // ── Telegram: вебхук (Telegram-ның өзі немесе telegram-bot.js релесі) ──
-    // Қорғаныс: секрет тақырып + rate limit. Жауап әрқашан 200 — әйтпесе
-    // Telegram сол update-ты қайта-қайта жібереді.
-    if (req.method === 'POST' && url.pathname === '/api/telegram/webhook') {
-      const secret = String(env.TELEGRAM_WEBHOOK_SECRET || '');
-      const provided = String(req.headers['x-telegram-bot-api-secret-token'] || '');
-      if (secret && provided !== secret) {
-        log.warn('telegram.webhook.forbidden', { ip: clientIp(req) });
-        return json(res, 403, { ok: false });
-      }
-      if (limited('telegram-webhook', clientIp(req), 600, 60 * 1000)) {
-        return json(res, 200, { ok: true, skipped: 'rate_limited' });
-      }
-      if (!telegramBot) return json(res, 200, { ok: true, skipped: 'not_configured' });
-      const update = await readBody(req);
-      // Жауапты дереу қайтарамыз: Telegram 60 секундтан кейін қайта жібереді,
-      // ал өңдеу (AI жауабы) ұзаққа созылуы мүмкін.
-      json(res, 200, { ok: true });
-      try {
-        await telegramBot.handleUpdate(update);
-      } catch (error) {
-        log.error('telegram.update.failed', { error: errorInfo(error) });
-      }
     }
 
     if (req.method === 'GET' && url.pathname === '/api/auth/config') return json(res, 200, { googleClientId: GOOGLE_CLIENT_ID });
@@ -2528,72 +2323,9 @@ ${speechText}
   }
 });
 
-// ── Telegram: күнделікті жіберу жоспарлаушысы ─────────────────────────────
-// Күн сөзі — 09:00, еске салу — 19:00 (Asia/Almaty). Тек бір рет жіберілуі
-// үшін соңғы жіберілген күн stateStore-да сақталады (қайта іске қосқанда
-// қайталанбайды).
-const TELEGRAM_SCHEDULE_KEY = 'telegram:lastSent';
-
-async function telegramTick() {
-  if (!telegramBot) return;
-  const now = new Date();
-  const day = todayInKazakhstan();
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: BOT_SCHEDULE.timeZone, hour: '2-digit', hour12: false }).format(now));
-  const minute = Number(new Intl.DateTimeFormat('en-GB', { timeZone: BOT_SCHEDULE.timeZone, minute: '2-digit' }).format(now));
-  const totalMinutes = hour * 60 + minute;
-  let sent = null;
-  try {
-    sent = (await stateStore.get(TELEGRAM_SCHEDULE_KEY)) || {};
-  } catch { sent = {}; }
-  const mark = async key => {
-    sent[key] = day;
-    try { await stateStore.set(TELEGRAM_SCHEDULE_KEY, sent); }
-    catch (error) { log.warn('telegram.schedule.persist', { error: errorInfo(error) }); }
-  };
-
-  // Теңдік тексеруі терезеге төзімді: тик әр минут сайын келеді, бірақ
-  // сервер ұйықтап қалса (Render free tier) минут өтіп кетуі мүмкін.
-  const inWindow = (target, spanMinutes = 5) => totalMinutes >= target && totalMinutes < target + spanMinutes;
-  const dailyTarget = BOT_SCHEDULE.dailyWord.hour * 60 + BOT_SCHEDULE.dailyWord.minute;
-  const reminderTarget = BOT_SCHEDULE.reminder.hour * 60 + BOT_SCHEDULE.reminder.minute;
-
-  if (inWindow(dailyTarget) && sent.dailyWord !== day) {
-    const { word } = telegramDailyWord(day);
-    if (word) {
-      const result = await sendDailyWord(telegramApi, userDb, { day, word, siteUrl: telegramSiteUrl(), save: saveUsers });
-      log.info('telegram.schedule.daily', result);
-      await mark('dailyWord');
-    }
-  }
-  if (inWindow(reminderTarget) && sent.reminder !== day) {
-    const result = await sendDailyReminder(telegramApi, userDb, { day, siteUrl: telegramSiteUrl(), save: saveUsers });
-    log.info('telegram.schedule.reminder', result);
-    await mark('reminder');
-  }
-}
-
-if (TELEGRAM_CONFIGURED) {
-  // Бірінші тик 30 секундтан кейін (сервер көтерілсін), сосын әр минут сайын.
-  setTimeout(() => {
-    telegramTick().catch(error => log.warn('telegram.schedule.failed', { error: errorInfo(error) }));
-  }, 30000).unref();
-  setInterval(() => {
-    telegramTick().catch(error => log.warn('telegram.schedule.failed', { error: errorInfo(error) }));
-  }, 60 * 1000).unref();
-}
-
 server.listen(PORT, HOST, () => {
   console.log(`Шешен сөз сервері: http://${HOST}:${PORT}`);
   if (!GOOGLE_CLIENT_ID) console.log('Google кіруі бапталмаған: backend/.env ішіне GOOGLE_CLIENT_ID енгізіңіз.');
   if (COOKIE_SECRET.length < 32) console.warn('COOKIE_SECRET кемінде 32 таңба болуы керек; кіру сессиясы жұмыс істемейді.');
-  if (TELEGRAM_CONFIGURED) {
-    const webhookPath = '/api/telegram/webhook';
-    console.log(`Telegram боты қосылды: ${webhookPath} (күн сөзі 09:00, еске салу 19:00 — Asia/Almaty)`);
-    console.log('  домен бар болса:  node telegram-bot.js set-webhook https://zhaik.xyz');
-    console.log('  домен жоқ болса:  node telegram-bot.js poll');
-    if (!env.TELEGRAM_WEBHOOK_SECRET) console.warn('  ⚠️ TELEGRAM_WEBHOOK_SECRET бос — вебхук қосымша қорғаныссыз.');
-  } else if (env.TELEGRAM_BOT_TOKEN) {
-    console.warn('TELEGRAM_BOT_TOKEN пішімі дұрыс емес — бот іске қосылмады (күтілетін түрі: 123456789:AA...).');
-  }
 });
 

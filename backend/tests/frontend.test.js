@@ -123,7 +123,7 @@ describe('Навигация: барлық беттерден жаңа бетт�
   const IN_MORE_MENU = [
     'review.html', 'flashcards.html', 'graph.html', 'diagnostic.html',
     'league.html', 'duel.html', 'contest.html', 'badges.html', 'dau.html',
-    'classroom.html', 'assignments.html', 'invite.html', 'feedback.html', 'telegram.html'
+    'classroom.html', 'assignments.html', 'invite.html', 'feedback.html'
   ];
 
   test('nav.js басты сілтемелердің толық тізімін қамтиды', async () => {
@@ -319,68 +319,3 @@ describe('Фаза 7: басты беттегі басты әрекет және
   });
 });
 
-// ── Telegram беті: бір командамен байланыстыру ──────────────────────────────
-
-describe('Telegram беті: /link кодын растау өрісі', () => {
-  const TELEGRAM_PAGE = path.join(FRONTEND, 'telegram.html');
-  const GROWTH_JS = path.join(FRONTEND, 'scripts', 'growth.js');
-
-  test('бетте код енгізу өрісі және растау түймесі бар', async () => {
-    const html = await readFile(TELEGRAM_PAGE, 'utf8');
-    assert.ok(html.includes('id="telegramClaimForm"'), 'растау формасы жоқ');
-    assert.ok(html.includes('id="telegramClaimCode"'), 'код өрісі жоқ');
-    assert.ok(html.includes('id="telegramClaim"'), 'растау түймесі жоқ');
-    // Өріс автоматты толтыруға және экрандағы пернетақтаға үйлесімді.
-    assert.match(html, /autocomplete="one-time-code"/, 'one-time-code autocomplete жоқ');
-    // Ескі (сайттан код алу) жолы да сақталған.
-    assert.ok(html.includes('id="telegramLink"'), 'сайттан код алу түймесі жоқ');
-  });
-
-  test('өрнектелген id-лердің барлығы бетте бар', async () => {
-    const html = await readFile(TELEGRAM_PAGE, 'utf8');
-    const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]));
-    for (const needed of ['telegramClaimForm', 'telegramClaimCode', 'telegramClaim', 'telegramMessage']) {
-      assert.ok(ids.has(needed), `бетте ${needed} жоқ`);
-    }
-  });
-
-  test('growth.js сілтеме жасайтын Telegram id-лері бетте бар', async () => {
-    const [html, js] = await Promise.all([
-      readFile(TELEGRAM_PAGE, 'utf8'),
-      readFile(GROWTH_JS, 'utf8')
-    ]);
-    const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(match => match[1]));
-    const telegramIds = [...js.matchAll(/\$\('(telegram[A-Za-z]+|pref[A-Za-z]+)'\)/g)].map(match => match[1]);
-    assert.ok(telegramIds.length >= 5, `Telegram id сілтемелері: ${telegramIds.length}`);
-    const missing = [...new Set(telegramIds)].filter(id => !ids.has(id));
-    assert.deepEqual(missing, [], `бетте жоқ id: ${missing.join(', ')}`);
-  });
-
-  test('growth.js `?link=` параметрін оқып, claim шақырады', async () => {
-    const js = await readFile(GROWTH_JS, 'utf8');
-    assert.ok(js.includes("get('link')"), '?link= параметрі оқылмайды');
-    assert.ok(js.includes('/api/auth/telegram/claim'), 'claim эндпоинті шақырылмайды');
-    // Код үлкен әріпке келтіріліп, артық таңбалар тазаланады.
-    assert.match(js, /toUpperCase\(\)\.replace\(\/\[\^A-Z0-9\]\/g, ''\)/, 'код қалыпқа келмеді');
-  });
-
-  test('кіру беті кірген соң `next` жолына қайтарады', async () => {
-    const [auth, guard] = await Promise.all([
-      readFile(path.join(FRONTEND, 'scripts', 'auth.js'), 'utf8'),
-      readFile(path.join(FRONTEND, 'scripts', 'auth-guard.js'), 'utf8')
-    ]);
-    // Ашық редирект болмауы үшін сыртқы жол қабылданбауы керек.
-    for (const source of [auth, guard]) {
-      assert.ok(source.includes("startsWith('//')"), 'ашық редиректке қарсы тексеру жоқ');
-      assert.ok(source.includes('next'), 'next параметрі оқылмайды');
-    }
-    assert.ok(auth.includes('goAfterAuth'), 'кіруден кейін қайта бағыттау жоқ');
-  });
-
-  test('жаңа байланыстыру стильдері бар', async () => {
-    const css = await readFile(path.join(FRONTEND, 'styles', 'growth.css'), 'utf8');
-    for (const selector of ['.telegram-claim-input', '.telegram-divider', '.telegram-alt']) {
-      assert.ok(css.includes(selector), `${selector} стилі жоқ`);
-    }
-  });
-});

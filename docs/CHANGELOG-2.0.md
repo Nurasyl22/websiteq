@@ -86,7 +86,6 @@
 | Ашық оқу API | — | `/api/public/people`, `/quotes`, `/daily` |
 | Достарды шақыру | [invite.html](../frontend/invite.html) | `/api/auth/referrals` |
 | Кері байланыс | [feedback.html](../frontend/feedback.html) | `/api/feedback` |
-| Telegram бот | [telegram.html](../frontend/telegram.html) | `/api/auth/telegram/*` |
 
 ---
 

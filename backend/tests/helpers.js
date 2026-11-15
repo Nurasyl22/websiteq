@@ -70,12 +70,6 @@ export async function startServer({ users = {}, content = null, extraEnv = {} } 
     LOG_LEVEL: 'error',
     PORT: String(port)
   };
-  // Тесттер нақты Telegram-ға ЕШҚАШАН жазбауы керек: ата-ана үдерістің
-  // айнымалыларында қалған токенді өшіреміз (мән тек extraEnv арқылы келеді).
-  for (const key of Object.keys(env)) {
-    if (key.startsWith('TELEGRAM_') && !(key in extraEnv)) delete env[key];
-  }
-
   const child = spawn(process.execPath, [SERVER], { cwd: BACKEND, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';
   child.stderr.on('data', chunk => { stderr += chunk.toString(); });

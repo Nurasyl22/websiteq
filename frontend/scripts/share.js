@@ -11,7 +11,6 @@
       '<p class="share-text" id="shareText"></p>',
       '<div class="share-links">',
       '<a class="share-link" id="shareWa" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> WhatsApp</a>',
-      '<a class="share-link" id="shareTg" target="_blank" rel="noopener"><span aria-hidden="true">✈️</span> Telegram</a>',
       '<button class="share-link" type="button" id="shareCopy"><span aria-hidden="true">🔗</span> Сілтемені көшіру</button>',
       '</div>',
       '<p class="share-note" id="shareNote" role="status"></p>'
@@ -29,7 +28,6 @@
       const message = text || '';
       dlg.querySelector('#shareText').textContent = message;
       dlg.querySelector('#shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(message + ' ' + shareUrl);
-      dlg.querySelector('#shareTg').href = 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent(message);
       const note = dlg.querySelector('#shareNote');
       note.textContent = '';
       dlg.querySelector('#shareCopy').onclick = async () => {

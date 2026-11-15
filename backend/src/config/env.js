@@ -58,9 +58,7 @@ export function buildConfig(env = process.env, backendRoot = BACKEND_ROOT) {
     adminEmails: setEnv(env.ADMIN_EMAILS),
     databaseUrl: env.DATABASE_URL || '',
     publicOrigin: env.PUBLIC_ORIGIN || '',
-    sentryDsn: env.SENTRY_DSN || '',
-    telegramToken: env.TELEGRAM_BOT_TOKEN || '',
-    telegramWebhookSecret: env.TELEGRAM_WEBHOOK_SECRET || ''
+    sentryDsn: env.SENTRY_DSN || ''
   };
 }
 

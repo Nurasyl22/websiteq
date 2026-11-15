@@ -10,7 +10,7 @@ const REDACT_KEYS = new Set([
   'password', 'passwordhash', 'passwordconfirm', 'newpassword', 'token', 'credential',
   'authorization', 'cookie', 'set-cookie', 'secret', 'apikey', 'api_key', 'database_url',
   'cookie_secret', 'deepseek_api_key', 'openrouter_api_key', 'groq_api_key', 'gemini_api_key',
-  'sentry_dsn', 'telegram_bot_token', 'sessionversion'
+  'sentry_dsn', 'sessionversion'
 ]);
 
 function redact(value, depth = 0) {

@@ -4,7 +4,6 @@
 //  - Ашық оқу API (rate limit-пен): /api/public/people, /api/public/quotes
 //  - Шақыру жүйесі: екі жаққа XP, теріс пайдалануға қарсы шектеу
 //  - Кері байланыс
-//  - Telegram байланысы (токен тек env-де)
 // ============================================================================
 
 import { randomBytes } from 'node:crypto';
@@ -82,35 +81,6 @@ export function applyReferral(userDb, { referrerCode, newUserSub, today }) {
   referrer.progress.referrals = (Number(referrer.progress.referrals) || 0) + 1;
   if (account) account.referredBy = referrer.sub;
   return { ok: true, xp: REFERRAL_XP, referrer };
-}
-
-// ── Telegram байланысы ───────────────────────────────────────────────────
-
-/** Бір реттік байланыстыру кодын жасайды. */
-export function createTelegramCode(userId, now = Date.now()) {
-  return {
-    code: randomBytes(4).toString('hex').toUpperCase(),
-    userId,
-    createdAt: now,
-    expiresAt: now + 15 * 60 * 1000   // 15 минут
-  };
-}
-
-/** Telegram хабарламасын жіберу (тек токен болса). */
-export async function sendTelegramMessage(token, chatId, text) {
-  if (!token || !chatId) return { ok: false, reason: 'not_configured' };
-  try {
-    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(8000)
-    });
-    const data = await response.json().catch(() => ({}));
-    return { ok: response.ok && data.ok === true, data };
-  } catch (error) {
-    return { ok: false, reason: error.message };
-  }
 }
 
 /** Күн сөзін таңдайды (күнге тұрақты). */

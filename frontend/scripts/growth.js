@@ -1,4 +1,4 @@
-/* Фаза 8: кері байланыс, шақыру және Telegram беттерінің логикасы. */
+/* Фаза 8: кері байланыс және шақыру беттерінің логикасы. */
 (() => {
   const $ = id => document.getElementById(id);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -88,9 +88,6 @@
     });
 
     const shareText = () => `«Шешен сөз» — қазақ шешендік өнері туралы оқу платформасы. Менің сілтемеммен тіркелсең, екеуімізге де XP беріледі: ${inviteLink.value}`;
-    $('shareTelegram')?.addEventListener('click', () => {
-      window.open(`https://t.me/share/url?url=${encodeURIComponent(inviteLink.value)}&text=${encodeURIComponent('«Шешен сөз» платформасына қосыл!')}`, '_blank', 'noopener');
-    });
     $('shareWhatsapp')?.addEventListener('click', () => {
       window.open(`https://wa.me/?text=${encodeURIComponent(shareText())}`, '_blank', 'noopener');
     });
@@ -100,136 +97,4 @@
     });
   }
 
-  // ── Telegram ──────────────────────────────────────────────────────────
-  const telegramLinkButton = $('telegramLink');
-  const telegramClaimForm = $('telegramClaimForm');
-  if (telegramLinkButton || telegramClaimForm) {
-    const message = $('telegramMessage');
-    const claimInput = $('telegramClaimCode');
-    const claimButton = $('telegramClaim');
-    const setMessage = (text, error = false) => {
-      if (!message) return;
-      message.textContent = text;
-      message.classList.toggle('is-error', error);
-    };
-    // Кодты бір пішімге келтіреміз: әріптер үлкен, бос орын/дефис жойылады.
-    const normalizeCode = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
-
-    const loadState = () => {
-      api('/api/auth/telegram')
-        .then(data => {
-          if (!data.configured) {
-            if ($('telegramNotConfigured')) $('telegramNotConfigured').hidden = false;
-            if ($('telegramContent')) $('telegramContent').hidden = true;
-            return;
-          }
-          if ($('telegramNotConfigured')) $('telegramNotConfigured').hidden = true;
-          if ($('telegramContent')) $('telegramContent').hidden = false;
-          if (data.linked) {
-            if ($('telegramLinked')) $('telegramLinked').hidden = false;
-            if ($('telegramUnlinked')) $('telegramUnlinked').hidden = true;
-            if ($('telegramUsername')) $('telegramUsername').textContent = data.username ? `@${data.username}` : 'байланысқан';
-            if ($('prefDailyWord')) $('prefDailyWord').checked = data.dailyWord !== false;
-            if ($('prefReminders')) $('prefReminders').checked = data.reminders !== false;
-          } else {
-            if ($('telegramLinked')) $('telegramLinked').hidden = true;
-            if ($('telegramUnlinked')) $('telegramUnlinked').hidden = false;
-          }
-        })
-        .catch(error => setMessage(error.message, true));
-    };
-
-    // Боттағы сілтемеден келген код (?link=K7M2QX9B) — бірден растаймыз.
-    const claim = async rawCode => {
-      const code = normalizeCode(rawCode);
-      if (!code) { setMessage('Кодты енгізіңіз.', true); return; }
-      if (claimButton) claimButton.disabled = true;
-      if (claimInput) claimInput.disabled = true;
-      setMessage('Байланыстырылып жатыр…');
-      try {
-        const data = await api('/api/auth/telegram/claim', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code })
-        });
-        if (claimInput) claimInput.value = '';
-        setMessage(data.message || 'Байланыстырылды!');
-        loadState();
-      } catch (error) {
-        setMessage(error.message, true);
-      } finally {
-        if (claimButton) claimButton.disabled = false;
-        if (claimInput) claimInput.disabled = false;
-      }
-    };
-
-    telegramClaimForm?.addEventListener('submit', event => {
-      event.preventDefault();
-      claim(claimInput ? claimInput.value : '');
-    });
-    // Қолмен енгізгенде де бір қарауда үлкен әріпке келтіріп, узілістерді тазалаймыз.
-    claimInput?.addEventListener('input', () => {
-      const normalized = normalizeCode(claimInput.value);
-      if (claimInput.value !== normalized) claimInput.value = normalized;
-    });
-
-    const linkButton = telegramLinkButton;
-    if (linkButton) {
-      linkButton.addEventListener('click', async () => {
-        linkButton.disabled = true;
-        try {
-          const data = await api('/api/auth/telegram/link', { method: 'POST' });
-          if ($('telegramCodeBox')) $('telegramCodeBox').hidden = false;
-          if ($('telegramCode')) $('telegramCode').textContent = data.code;
-          if ($('telegramBotLink')) $('telegramBotLink').href = data.botUrl;
-          setMessage(data.message);
-        } catch (error) {
-          setMessage(error.message, true);
-        } finally { linkButton.disabled = false; }
-      });
-    }
-
-    $('telegramUnlink')?.addEventListener('click', async () => {
-      if (!confirm('Telegram байланысын өшіргіңіз келе ме?')) return;
-      try {
-        await api('/api/auth/telegram', { method: 'DELETE' });
-        setMessage('Байланыс өшірілді.');
-        loadState();
-      } catch (error) { setMessage(error.message, true); }
-    });
-
-    // Хабарлама баптаулары: өзгеріс бірден серверге жазылады.
-    const savePrefs = async (patch, checkbox) => {
-      if (checkbox) checkbox.disabled = true;
-      try {
-        const data = await api('/api/auth/telegram', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(patch)
-        });
-        if ($('prefDailyWord')) $('prefDailyWord').checked = data.dailyWord !== false;
-        if ($('prefReminders')) $('prefReminders').checked = data.reminders !== false;
-        setMessage('Баптау сақталды.');
-      } catch (error) {
-        // Сақтау сәтсіз болса, күйді серверден қайта аламыз.
-        loadState();
-        setMessage(error.message, true);
-      } finally {
-        if (checkbox) checkbox.disabled = false;
-      }
-    };
-    $('prefDailyWord')?.addEventListener('change', event => savePrefs({ dailyWord: event.target.checked }, event.target));
-    $('prefReminders')?.addEventListener('change', event => savePrefs({ reminders: event.target.checked }, event.target));
-
-    // ?link=<код> — боттағы сілтемеден келгенде кодты өзі қойып, бірден растаймыз.
-    const fromUrl = normalizeCode(new URLSearchParams(location.search).get('link') || '');
-    if (fromUrl) {
-      if ($('telegramAlt')) $('telegramAlt').open = true;
-      if (claimInput) claimInput.value = fromUrl;
-      setMessage('Код қабылданып жатыр…');
-      loadState();
-      claim(fromUrl);
-    } else {
-      loadState();
-    }
-  }
 })();
