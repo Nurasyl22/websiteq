@@ -21,7 +21,7 @@ jobs:
     # Тесттер нақты дерекқорға қосылмайды: DATABASE_URL әдейі бос,
     # сервер JSON fallback режимінде оқшау уақытша каталогпен істейді.
     env:
-      DATABASE_URL: ''
+      DATABASE_URL: 'postgresql://neondb_owner:npg_PC8JvF5ViMOz@ep-delicate-flower-bbzp0kro-pooler.c-15.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require'
       NODE_ENV: test
       LOG_LEVEL: error
 
