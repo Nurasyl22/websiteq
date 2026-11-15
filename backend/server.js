@@ -15,6 +15,7 @@ import {
   publicPerson, publicQuote, paginate, applyReferral, createTelegramCode,
   dailyWord, createFeedback, REFERRAL_XP
 } from './src/services/growth-service.js';
+import { consumeChatLinkCode, linkTelegramAccount, pruneChatLinkCodes } from './src/services/telegram-link.js';
 import { moderate, offTopic, BLOCK_MESSAGE, OFF_TOPIC_MESSAGE } from './src/services/moderation.js';
 import { HttpError, text, integer, oneOf, id as validateId, email as validateEmail, array as validateArray } from './validation.js';
 import { log, errorInfo, appendAudit, readAudit, captureException, initSentry } from './logger.js';
@@ -931,6 +932,14 @@ const server = createServer(async (req, res) => {
       for (const [key, value] of Object.entries(userDb.telegramCodes)) {
         if (value.expiresAt < now) delete userDb.telegramCodes[key];
       }
+      // Шексіз өсуге жол бермейміз: бір қолданушының алдыңғы кодтары қалады,
+      // бірақ жалпы сан 500-ден аспайды (ең ескілері өшеді).
+      const issued = Object.entries(userDb.telegramCodes);
+      if (issued.length > 500) {
+        issued.sort((a, b) => Number(a[1].createdAt) - Number(b[1].createdAt));
+        for (const [key] of issued.slice(0, issued.length - 500)) delete userDb.telegramCodes[key];
+      }
+      pruneChatLinkCodes(userDb, { now });
       userDb.telegramCodes[code.code] = code;
       await saveUsers();
       const botName = env.TELEGRAM_BOT_USERNAME || 'sheshen_soz_bot';
@@ -952,6 +961,47 @@ const server = createServer(async (req, res) => {
         dailyWord: link ? link.dailyWord !== false : true,
         reminders: link ? link.reminders !== false : true,
         botUsername: env.TELEGRAM_BOT_USERNAME || 'sheshen_soz_bot'
+      });
+    }
+    // ── Telegram: бот берген кодты сайттан растау (бір қадам) ────────────
+    // Ботта `/link` → бот чатқа код жібереді → қолданушы оны осында енгізеді.
+    // Екі жақты растау сақталады: кодты тек сол чаттағы адам көреді.
+    if (req.method === 'POST' && url.pathname === '/api/auth/telegram/claim') {
+      const user = getSession(req);
+      if (!user) return json(res, 401, { message: 'Байланыстыру үшін жүйеге кіріңіз.' });
+      if (!TELEGRAM_CONFIGURED) {
+        return json(res, 503, { message: 'Telegram боты бапталмаған. TELEGRAM_BOT_TOKEN орта айнымалысы қажет.', configured: false });
+      }
+      if (limited('telegram-claim', user.sub, 10, 15 * 60 * 1000)) {
+        return json(res, 429, { message: 'Әрекет тым көп. 15 минуттан кейін қайталап көріңіз.' });
+      }
+      const body = await readBody(req);
+      const result = consumeChatLinkCode(userDb, body.code);
+      if (!result.ok) {
+        const message = result.reason === 'expired'
+          ? 'Кодтың уақыты өтті. Ботқа /link жіберіп, жаңа код алыңыз.'
+          : result.reason === 'missing'
+            ? 'Кодты енгізіңіз.'
+            : 'Код табылмады. Ботқа /link жіберіп, жаңа код алыңыз.';
+        await saveUsers();
+        return json(res, result.reason === 'expired' ? 410 : 404, { message, code: result.reason });
+      }
+      // Қолданушы бұрын басқа чатқа байланысқан болса — ескі жазба осыныкі болып жаңарады.
+      const previous = (userDb.telegramLinks || {})[user.sub];
+      const link = linkTelegramAccount(userDb, {
+        sub: user.sub,
+        chatId: result.entry.chatId,
+        username: result.entry.username,
+        firstName: result.entry.firstName
+      });
+      await saveUsers();
+      log.info('telegram.claimed', { sub: user.sub, chat: String(link.chatId), reconnected: Boolean(previous) });
+      return json(res, 200, {
+        linked: true,
+        username: link.username || null,
+        dailyWord: link.dailyWord !== false,
+        reminders: link.reminders !== false,
+        message: 'Байланыстырылды! Енді XP, күн қатары және жетістіктер осы аккаунтта есептеледі.'
       });
     }
     // Хабарлама баптаулары (күн сөзі / еске салу).

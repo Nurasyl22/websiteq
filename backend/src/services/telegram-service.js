@@ -18,6 +18,7 @@
 
 import { grantXp, touchStreak, applyWeeklyChallenge } from '../models/progress.js';
 import { escapeHtml, chunkText } from './telegram-api.js';
+import { createChatLinkCode, linkTelegramAccount, pruneChatLinkCodes, normalizeTelegramCode } from './telegram-link.js';
 
 /** Сайт мекенжайы (батырмалар мен сілтемелер үшін). */
 export const DEFAULT_SITE_URL = 'https://zhaik.xyz';
@@ -102,7 +103,7 @@ export function formatProgress(progress, { siteUrl = DEFAULT_SITE_URL, linked = 
       : 'Ең жоғары дәрежеге жеттіңіз — жалғастыра беріңіз!'
   ].filter(line => line !== null);
   if (!linked) {
-    lines.push('', 'ℹ️ XP есептелуі үшін аккаунтты сайттағы <b>Telegram</b> беті арқылы байланыстырыңыз: /link');
+    lines.push('', 'ℹ️ XP есептелуі үшін аккаунтты байланыстырыңыз: ботқа /link жіберіп, кодты сайттағы Telegram бетіне енгізіңіз.');
   }
   lines.push('', `<a href="${escapeHtml(siteUrl)}/progress.html">Толық үлгерім →</a>`);
   return lines.join('\n');
@@ -123,13 +124,13 @@ export function formatHelp({ siteUrl = DEFAULT_SITE_URL, linked = false } = {}) 
     '/progress — менің үлгерімім',
     '/ai <i>сұрағыңыз</i> — Шешен AI-ға сұрақ',
     '/settings — хабарлама баптаулары',
-    '/link — аккаунтты байланыстыру',
+    '/link — байланыстыру кодын алу',
     '/unlink — байланысты өшіру',
     '/help — осы көмек',
     '',
     linked
       ? '✅ Аккаунтыңыз байланысқан: XP мен күн қатары сайтпен бірге есептеледі.'
-      : 'ℹ️ Аккаунт байланыспаған. Сайттағы «Telegram» бетінен код алып, оны осында жіберіңіз — сонда XP есептеледі.',
+      : 'ℹ️ Аккаунт байланыспаған. <code>/link</code> жіберіңіз — бот код береді, оны сайттағы Telegram бетіне енгізіңіз. Сонда XP есептеледі.',
     '',
     `<a href="${escapeHtml(siteUrl)}">zhaik.xyz</a> · оқу платформасы`
   ];
@@ -362,15 +363,22 @@ export async function sendDailyReminder(api, userDb, { day, save } = {}) {
   return { sent, failed };
 }
 
-/** Байланыстыру туралы қысқа нұсқаулық. */
-export function linkPromptText(siteUrl = DEFAULT_SITE_URL) {
-  const host = escapeHtml(String(siteUrl).replace(/^https?:\/\//, ''));
+/**
+ * `/link` командасының мәтіні: бот өзі код шығарады, қолданушы оны
+ * сайтқа енгізеді (POP-UP ашпай-ақ, бір жақтан басталады).
+ */
+export function chatLinkText({ code, siteUrl = DEFAULT_SITE_URL, expiresInMinutes = 15 }) {
+  const base = String(siteUrl).replace(/\/+$/, '');
+  const href = `${escapeHtml(base)}/telegram.html?link=${escapeHtml(code)}`;
   return [
-    '🔗 <b>Аккаунтты байланыстыру</b>',
+    '🔗 <b>Байланыстыру коды</b>',
     '',
-    `1. <a href="${escapeHtml(siteUrl)}/telegram.html">${host}/telegram.html</a> бетін ашыңыз`,
-    '2. «Байланыстыру кодын алу» түймесін басыңыз',
-    '3. Кодты осында жіберіңіз (15 минут ішінде жарамды)'
+    `<code>${escapeHtml(code)}</code>`,
+    '',
+    `Сайттағы <a href="${href}">Telegram бетін</a> ашыңыз — код автоматты түрде қойылады.`,
+    `Немесе осы кодты сол беттегі өріске өз қолыңызбен енгізіңіз.`,
+    '',
+    `⏳ Код ${expiresInMinutes} минут ішінде жарамды және бір рет қолданылады.`
   ].join('\n');
 }
 
@@ -614,10 +622,10 @@ export function createTelegramBot(deps) {
   // ── Аккаунтты байланыстыру ──────────────────────────────────────────────
 
   const linkAccount = async (chatId, code, from) => {
-    const normalized = String(code || '').trim().toUpperCase();
+    const normalized = normalizeTelegramCode(code);
     const entry = codes()[normalized];
     if (!entry) {
-      await api.sendMessage(chatId, '❌ Код табылмады. Кодты сайттағы <b>Telegram</b> бетінен қайта алыңыз: ' + siteUrl + '/telegram.html');
+      await api.sendMessage(chatId, '❌ Код табылмады. Сайттағы <b>Telegram</b> бетінен қайта алыңыз: ' + siteUrl + '/telegram.html');
       return false;
     }
     if (Number(entry.expiresAt) <= Date.now()) {
@@ -634,21 +642,8 @@ export function createTelegramBot(deps) {
       await api.sendMessage(chatId, '❌ Бұл кодқа сәйкес аккаунт табылмады. Сайттан жаңа код алыңыз.');
       return false;
     }
-    // Бір чатқа бір ғана аккаунт: ескі байланысты тазалаймыз.
-    for (const [otherSub, link] of Object.entries(links())) {
-      if (link && String(link.chatId) === String(chatId) && otherSub !== sub) delete links()[otherSub];
-    }
-    const existing = links()[sub] || {};
-    links()[sub] = {
-      ...existing,
-      chatId: String(chatId),
-      userId: sub,
-      username: from?.username || existing.username || null,
-      firstName: from?.first_name || existing.firstName || null,
-      linkedAt: existing.linkedAt || new Date().toISOString(),
-      dailyWord: existing.dailyWord !== false,
-      reminders: existing.reminders !== false
-    };
+    // Бір чатқа бір ғана аккаунт — ереже ортақ модульде (telegram-link.js).
+    linkTelegramAccount(userDb, { sub, chatId, username: from?.username, firstName: from?.first_name });
     delete codes()[normalized];
     await saveUsers();
     const displayName = user.profile?.name || from?.first_name || 'оқушы';
@@ -659,8 +654,35 @@ export function createTelegramBot(deps) {
       '',
       'Мәзірді ашу үшін /menu командасын жіберіңіз.'
     ].join('\n'), { replyMarkup: mainMenuKeyboard() });
-    log.info?.('telegram.linked', { sub });
+    log.info?.('telegram.linked', { sub, chat: String(chatId) });
     return true;
+  };
+
+  /**
+   * `/link` — бот өзі бір реттік код жасап, оны чатқа жібереді.
+   * Қолданушы кірген сайттағы Telegram бетіне сол кодты енгізеді де,
+   * байланыс бірден орнайды (сайттағы `POST /api/auth/telegram/claim`).
+   */
+  const sendChatLink = async (chatId, from) => {
+    const found = accountByChat(chatId);
+    if (found) {
+      await sendLongMessage(api, chatId, [
+        '🔗 <b>Аккаунт байланысқан</b>',
+        '',
+        `Бұл чат сайттағы <b>${escapeHtml(userDb.users?.[found.sub]?.profile?.name || 'оқушы')}</b> аккаунтына байланысқан.`,
+        '',
+        'Басқа аккаунтқа ауысу үшін алдымен /unlink жіберіңіз.'
+      ].join('\n'));
+      return { handled: true, kind: 'already_linked' };
+    }
+    userDb.telegramChatCodes ||= {};
+    pruneChatLinkCodes(userDb);
+    const entry = createChatLinkCode({ chatId, username: from?.username, firstName: from?.first_name });
+    userDb.telegramChatCodes[entry.code] = entry;
+    await saveUsers();
+    await sendLongMessage(api, chatId, chatLinkText({ code: entry.code, siteUrl }), { replyMarkup: mainMenuKeyboard() });
+    log.info?.('telegram.chat_code.created', { chat: String(chatId) });
+    return { handled: true, kind: 'chat_code' };
   };
 
   const unlinkAccount = async chatId => {
@@ -677,9 +699,14 @@ export function createTelegramBot(deps) {
 
   const askToLink = async chatId => {
     await sendLongMessage(api, chatId, [
-      linkPromptText(siteUrl),
+      '🔗 <b>Аккаунтты байланыстыру</b>',
       '',
-      'Код болмаса, күн сөзін, квизді және дау кейстерін қазір де қолдана аласыз — тек XP есептелмейді.'
+      '<code>/link</code> командасын жіберіңіз — бот бір реттік код береді.',
+      'Сосын сол кодты сайттағы Telegram бетіне енгізіңіз (немесе сілтемені басыңыз) — байланыс бірден орнайды.',
+      '',
+      `Сілтеме: ${escapeHtml(siteUrl)}/telegram.html`,
+      '',
+      'Кодсыз да күн сөзін, квизді және дау кейстерін қолдана аласыз — тек XP есептелмейді.'
     ].join('\n'));
   };
 
@@ -828,8 +855,7 @@ export function createTelegramBot(deps) {
             await sendSettings(chatId);
             return { handled: true, kind: 'settings' };
           case 'link':
-            await askToLink(chatId);
-            return { handled: true, kind: 'link' };
+            return await sendChatLink(chatId, message.from);
           case 'unlink':
             await unlinkAccount(chatId);
             return { handled: true, kind: 'unlink' };

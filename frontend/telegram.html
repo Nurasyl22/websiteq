@@ -29,6 +29,16 @@
     </header>
 
     <section class="growth-panel">
+      <h2 class="growth-title">Байланыстыру — бір команда</h2>
+      <ol class="growth-list telegram-steps">
+        <li>Ботқа <code>/link</code> деп жазыңыз.</li>
+        <li>Бот бір реттік кодты жібереді (15 минут жарамды).</li>
+        <li>Сол кодты төмендегі өріске енгізіңіз — байланыс бірден орнайды.</li>
+      </ol>
+      <p class="growth-privacy">Боттағы сілтемені басу жеткілікті: код осы бетке өзі қойылады.</p>
+    </section>
+
+    <section class="growth-panel">
       <div id="telegramNotConfigured" class="growth-notice" hidden>
         <h2>Бот әзірге қосылмаған</h2>
         <p>Telegram ботын іске қосу үшін серверде <code>TELEGRAM_BOT_TOKEN</code> орта айнымалысын орнату қажет. Бұл мүмкіндік қосымша қызмет ретінде жоспарланған.</p>
@@ -45,13 +55,30 @@
         </div>
 
         <div id="telegramUnlinked">
-          <button class="btn" id="telegramLink" type="button">Байланыстыру кодын алу</button>
-          <div id="telegramCodeBox" class="telegram-code-box" hidden>
-            <p>Кодты ботқа жіберіңіз:</p>
-            <p class="telegram-code"><code id="telegramCode">—</code></p>
-            <a class="btn o" id="telegramBotLink" href="#" target="_blank" rel="noopener">Telegram ботты ашу →</a>
-            <p class="growth-privacy">Код 15 минут ішінде жарамды.</p>
-          </div>
+          <form id="telegramClaimForm" class="growth-form telegram-claim" novalidate>
+            <label for="telegramClaimCode">Бот берген код</label>
+            <div class="telegram-claim-row">
+              <input id="telegramClaimCode" name="code" type="text" class="telegram-claim-input"
+                     inputmode="text" autocomplete="one-time-code" spellcheck="false"
+                     maxlength="12" placeholder="МЫСАЛЫ: K7M2QX9B" aria-describedby="telegramClaimHint">
+              <button class="btn" id="telegramClaim" type="submit">Байланыстыру</button>
+            </div>
+            <p id="telegramClaimHint" class="growth-privacy">Ботқа <code>/link</code> жіберіңіз — код осы жерде 15 минут жарамды.</p>
+          </form>
+
+          <div class="telegram-divider" role="presentation"><span>немесе</span></div>
+
+          <details class="telegram-alt" id="telegramAlt">
+            <summary>Кодты ботқа өзім жіберемін</summary>
+            <p class="growth-privacy">Сайт код жасайды, оны ботқа жібересіз. Екі тәсіл бірдей нәтиже береді.</p>
+            <button class="btn o" id="telegramLink" type="button">Байланыстыру кодын алу</button>
+            <div id="telegramCodeBox" class="telegram-code-box" hidden>
+              <p>Осы кодты ботқа жіберіңіз:</p>
+              <p class="telegram-code"><code id="telegramCode">—</code></p>
+              <a class="btn o" id="telegramBotLink" href="#" target="_blank" rel="noopener">Telegram ботты ашу →</a>
+              <p class="growth-privacy">Код 15 минут ішінде жарамды.</p>
+            </div>
+          </details>
         </div>
       </div>
       <p id="telegramMessage" class="login-message" role="status" aria-live="polite"></p>
@@ -60,6 +87,7 @@
     <section class="growth-panel">
       <h2 class="growth-title">Ботта не бар?</h2>
       <ul class="growth-list">
+        <li><code>/link</code> — байланыстыру кодын алу;</li>
         <li><code>/word</code> — бүгінгі күн сөзі;</li>
         <li><code>/quiz</code> — 5 сұрақты мини-квиз (күніне бір рет, әр дұрыс жауапқа 5 XP);</li>
         <li><code>/case</code> — «Би рөлінде» дау кейсі;</li>

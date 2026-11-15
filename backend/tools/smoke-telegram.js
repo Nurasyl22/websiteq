@@ -277,7 +277,34 @@ try {
   const afterUnlink = await (await fetch(`${base}/api/auth/telegram`, { headers: { cookie } })).json();
   check('сайт байланыстың өшкенін көреді', afterUnlink.linked === false);
 
-  // ── 8. Telegram-ға нақты сұрау кетпегенін растау ─────────────────────
+  // ── 8. Бір команда: бот /link береді → сайт растайды ────────────────
+  const chatLinkReply = await deliver(textMessage(CHAT, '/link'));
+  const chatCode = /<code>([A-Z0-9]{8})<\/code>/.exec(chatLinkReply.map(item => item.text).join('\n'))?.[1] || '';
+  check('/link боттан бір реттік код береді', chatCode.length === 8, chatCode);
+
+  const claim = await fetch(`${base}/api/auth/telegram/claim`, {
+    method: 'POST',
+    headers: { cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: chatCode })
+  });
+  const claimData = await claim.json();
+  check('сайт кодты бірден растады', claim.status === 200 && claimData.linked === true,
+    claimData.username ? `@${claimData.username}` : claimData.message);
+
+  const claimedState = await (await fetch(`${base}/api/auth/telegram`, { headers: { cookie } })).json();
+  check('байланыс кері бағытта да көрінеді', claimedState.linked === true);
+
+  const reused = await fetch(`${base}/api/auth/telegram/claim`, {
+    method: 'POST',
+    headers: { cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: chatCode })
+  });
+  check('бір код екінші рет қабылданбайды', reused.status === 404);
+
+  const afterClaim = await deliver(textMessage(CHAT, '/progress'));
+  check('расталған соң XP ботта есептеледі', afterClaim.some(item => /Барлық XP/.test(item.text)));
+
+  // ── 9. Telegram-ға нақты сұрау кетпегенін растау ─────────────────────
   const everythingWentToFake = fake.calls.length > 0;
   check('барлық Bot API шақырулары эмуляторға кетті', everythingWentToFake, `${fake.calls.length} шақыру`);
 

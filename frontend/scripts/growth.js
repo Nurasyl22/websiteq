@@ -102,13 +102,18 @@
 
   // ── Telegram ──────────────────────────────────────────────────────────
   const telegramLinkButton = $('telegramLink');
-  if (telegramLinkButton) {
+  const telegramClaimForm = $('telegramClaimForm');
+  if (telegramLinkButton || telegramClaimForm) {
     const message = $('telegramMessage');
+    const claimInput = $('telegramClaimCode');
+    const claimButton = $('telegramClaim');
     const setMessage = (text, error = false) => {
       if (!message) return;
       message.textContent = text;
       message.classList.toggle('is-error', error);
     };
+    // Кодты бір пішімге келтіреміз: әріптер үлкен, бос орын/дефис жойылады.
+    const normalizeCode = value => String(value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
 
     const loadState = () => {
       api('/api/auth/telegram')
@@ -134,18 +139,54 @@
         .catch(error => setMessage(error.message, true));
     };
 
-    telegramLinkButton.addEventListener('click', async () => {
-      telegramLinkButton.disabled = true;
+    // Боттағы сілтемеден келген код (?link=K7M2QX9B) — бірден растаймыз.
+    const claim = async rawCode => {
+      const code = normalizeCode(rawCode);
+      if (!code) { setMessage('Кодты енгізіңіз.', true); return; }
+      if (claimButton) claimButton.disabled = true;
+      if (claimInput) claimInput.disabled = true;
+      setMessage('Байланыстырылып жатыр…');
       try {
-        const data = await api('/api/auth/telegram/link', { method: 'POST' });
-        if ($('telegramCodeBox')) $('telegramCodeBox').hidden = false;
-        if ($('telegramCode')) $('telegramCode').textContent = data.code;
-        if ($('telegramBotLink')) $('telegramBotLink').href = data.botUrl;
-        setMessage(data.message);
+        const data = await api('/api/auth/telegram/claim', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        if (claimInput) claimInput.value = '';
+        setMessage(data.message || 'Байланыстырылды!');
+        loadState();
       } catch (error) {
         setMessage(error.message, true);
-      } finally { telegramLinkButton.disabled = false; }
+      } finally {
+        if (claimButton) claimButton.disabled = false;
+        if (claimInput) claimInput.disabled = false;
+      }
+    };
+
+    telegramClaimForm?.addEventListener('submit', event => {
+      event.preventDefault();
+      claim(claimInput ? claimInput.value : '');
     });
+    // Қолмен енгізгенде де бір қарауда үлкен әріпке келтіріп, узілістерді тазалаймыз.
+    claimInput?.addEventListener('input', () => {
+      const normalized = normalizeCode(claimInput.value);
+      if (claimInput.value !== normalized) claimInput.value = normalized;
+    });
+
+    const linkButton = telegramLinkButton;
+    if (linkButton) {
+      linkButton.addEventListener('click', async () => {
+        linkButton.disabled = true;
+        try {
+          const data = await api('/api/auth/telegram/link', { method: 'POST' });
+          if ($('telegramCodeBox')) $('telegramCodeBox').hidden = false;
+          if ($('telegramCode')) $('telegramCode').textContent = data.code;
+          if ($('telegramBotLink')) $('telegramBotLink').href = data.botUrl;
+          setMessage(data.message);
+        } catch (error) {
+          setMessage(error.message, true);
+        } finally { linkButton.disabled = false; }
+      });
+    }
 
     $('telegramUnlink')?.addEventListener('click', async () => {
       if (!confirm('Telegram байланысын өшіргіңіз келе ме?')) return;
@@ -179,6 +220,16 @@
     $('prefDailyWord')?.addEventListener('change', event => savePrefs({ dailyWord: event.target.checked }, event.target));
     $('prefReminders')?.addEventListener('change', event => savePrefs({ reminders: event.target.checked }, event.target));
 
-    loadState();
+    // ?link=<код> — боттағы сілтемеден келгенде кодты өзі қойып, бірден растаймыз.
+    const fromUrl = normalizeCode(new URLSearchParams(location.search).get('link') || '');
+    if (fromUrl) {
+      if ($('telegramAlt')) $('telegramAlt').open = true;
+      if (claimInput) claimInput.value = fromUrl;
+      setMessage('Код қабылданып жатыр…');
+      loadState();
+      claim(fromUrl);
+    } else {
+      loadState();
+    }
   }
 })();

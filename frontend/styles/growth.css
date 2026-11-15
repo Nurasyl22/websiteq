@@ -54,8 +54,25 @@
 .telegram-code-box{display:grid;gap:10px;margin-top:14px;padding:16px;border:1px dashed var(--gold);border-radius:12px;background:color-mix(in srgb,var(--gold) 6%,var(--bg))}
 .telegram-code-box p{margin:0;color:var(--mut);font-size:12.5px}
 .telegram-code{margin:0;font:700 26px ui-monospace,Consolas,monospace;letter-spacing:.24em;color:var(--blue);text-align:center;padding:10px 0}
+.telegram-steps{margin:0;padding-left:20px}
+.telegram-steps code{padding:2px 6px;border-radius:5px;background:color-mix(in srgb,var(--gold) 14%,var(--bg));font:12px ui-monospace,Consolas,monospace;color:var(--ink)}
+.telegram-claim{gap:10px}
+.telegram-claim-row{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.telegram-claim-input{flex:1;min-width:190px;height:46px;padding:0 14px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font:600 18px ui-monospace,Consolas,monospace;letter-spacing:.18em;text-transform:uppercase}
+.telegram-claim-input:focus-visible{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
+.telegram-claim-input::placeholder{letter-spacing:.06em;font-size:13px;color:var(--mut);text-transform:none}
+.telegram-claim button{align-self:stretch;padding:0 22px}
+.telegram-claim .growth-privacy{margin:0}
+.telegram-divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--mut);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+.telegram-divider::before,.telegram-divider::after{content:"";flex:1;height:1px;background:var(--ln)}
+.telegram-alt summary{cursor:pointer;color:var(--blue);font-size:13px;font-weight:600;padding:4px 0}
+.telegram-alt summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+.telegram-alt[open] summary{margin-bottom:10px}
+.telegram-alt .btn{margin-top:4px}
+.telegram-alt .growth-privacy{margin:0 0 10px}
 
 @media(max-width:620px){
   .growth-panel{padding:14px}
   .invite-stats div{flex:1;min-width:90px}
+  .telegram-claim button{width:100%}
 }

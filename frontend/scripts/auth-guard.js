@@ -8,10 +8,18 @@
      орындалады. Сондықтан қорғалған бет мазмұны жарқ етіп көрінбейді.
    - Желі қатесі де «кірмеген» деп есептеледі — қауіпсіз жаққа ауытқу. */
 (() => {
+  // Қайта оралу жолы: '/telegram.html?link=K7M2QX9B'. Тек жергілікті жолды
+  // қабылдаймыз (сыртқы доменге бағыттау — ашық редирект қаупі).
+  const nextPath = () => {
+    const next = new URLSearchParams(location.search).get('next') || '';
+    if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return '';
+    return next.slice(0, 512);
+  };
   const toLogin = () => {
     // Шексіз циклден қорғаныс: login бетінің өзінде қайта бағыттамаймыз.
     if (location.pathname.endsWith('/login.html')) return;
-    location.replace('/login.html');
+    const next = nextPath() || `${location.pathname}${location.search}`;
+    location.replace(`/login.html?next=${encodeURIComponent(next)}`);
   };
   fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' })
     .then(response => (response.ok ? response.json() : null))

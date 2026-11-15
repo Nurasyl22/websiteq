@@ -11,6 +11,15 @@
   let credential = '';
   let gmail = '';
 
+  // Кіруден кейін қайда қайта ораламыз: `?next=/telegram.html?link=K7M2QX9B`.
+  // Тек жергілікті жол қабылданады (ашық редиректке жол бермейміз).
+  const afterAuth = () => {
+    const next = new URLSearchParams(location.search).get('next') || '';
+    if (next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')) return next.slice(0, 512);
+    return '/index.html';
+  };
+  const goAfterAuth = () => location.replace(afterAuth());
+
   const showMessage = (text, error = false) => {
     message.textContent = text;
     message.classList.toggle('is-error', error);
@@ -53,7 +62,7 @@
 
   fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' })
     .then(response => response.json())
-    .then(session => { if (session.authenticated) location.replace('/index.html'); })
+    .then(session => { if (session.authenticated) goAfterAuth(); })
     .catch(() => {});
 
   document.querySelector('#registerBirthDate').max = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -127,7 +136,7 @@
     showMessage('Кіріп жатырсыз…');
     try {
       await request('/api/auth/login', { email: gmail, password: document.querySelector('#loginPassword').value, remember: document.querySelector('#rememberMe')?.checked !== false });
-      location.replace('/index.html');
+      goAfterAuth();
     } catch (error) { showMessage(error.message, true); }
     finally { button.disabled = false; }
   });
@@ -149,7 +158,7 @@
         passwordConfirm: document.querySelector('#registerPasswordConfirm').value,
         ref: (() => { try { return localStorage.getItem('sheshenRef') || ''; } catch { return ''; } })()
       });
-      location.replace('/index.html');
+      goAfterAuth();
     } catch (error) { showMessage(error.message, true); }
     finally { button.disabled = false; }
   });
@@ -165,7 +174,7 @@
         password: document.querySelector('#resetPassword').value,
         passwordConfirm: document.querySelector('#resetPasswordConfirm').value
       });
-      location.replace('/index.html');
+      goAfterAuth();
     } catch (error) { showMessage(error.message, true); }
     finally { button.disabled = false; }
   });
