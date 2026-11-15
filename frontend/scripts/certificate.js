@@ -151,6 +151,12 @@
     dialog.innerHTML = [
       '<div class="cert-head"><div><span class="dashboard-kicker">Шешен дәрежесі</span><h2>Сіздің сертификатыңыз</h2></div><button type="button" class="cert-close" aria-label="Жабу">×</button></div>',
       '<div class="cert-preview" id="certPreview"></div>',
+      '<div class="certificate-qr" id="certificateQr">',
+      '<canvas id="certificateQrCanvas" aria-label="Сертификатты тексеру QR коды" role="img"></canvas>',
+      '<span class="certificate-code" id="certificateCode">—</span>',
+      '<a class="text-link" id="certificateVerifyLink" href="#" target="_blank" rel="noopener">Тексеру бетін ашу →</a>',
+      '</div>',
+      '<p class="cert-qr-note">QR кодты телефоныңызбен сканерлеп, сертификаттың түпнұсқалығын тексере аласыз.</p>',
       '<div class="cert-actions">',
       '<button type="button" class="btn" id="certDownload">Суретті жүктеу</button>',
       '<button type="button" class="btn o" id="certShare">Бөлісу</button>',
@@ -160,6 +166,23 @@
     dialog.querySelector('.cert-close').addEventListener('click', () => dialog.close());
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     return dialog;
+  }
+
+  // Сертификатты серверде тіркеп, тексеру кодын алады (QR үшін).
+  let registeredCertificate = null;
+  async function registerCertificate(data) {
+    if (registeredCertificate) return registeredCertificate;
+    try {
+      const response = await fetch('/api/auth/certificate', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rank: data?.rank || '', kind: 'quiz-perfect' })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) return null;
+      registeredCertificate = result;
+      return result;
+    } catch { return null; }
   }
 
   window.SheshenCertificate = {
@@ -176,6 +199,19 @@
         link.href = canvas.toDataURL('image/png');
         link.click();
       };
+      // QR код: сертификатты тексеру сілтемесі (сыртқы кітапханасыз энкодер).
+      registerCertificate(data)
+        .then(result => {
+          if (!result || !result.id) return;
+          const qrCanvas = dlg.querySelector('#certificateQrCanvas');
+          const codeEl = dlg.querySelector('#certificateCode');
+          const linkEl = dlg.querySelector('#certificateVerifyLink');
+          const url = `${location.origin}/verify/${result.id}`;
+          if (codeEl) codeEl.textContent = result.id;
+          if (linkEl) linkEl.href = `/verify/${result.id}`;
+          if (qrCanvas && window.SheshenQR) window.SheshenQR.draw(qrCanvas, url, 200);
+        })
+        .catch(() => { /* QR жасалмаса да сертификат жұмыс істейді */ });
       dlg.querySelector('#certShare').onclick = () => {
         const text = 'Мен «Шешен сөз» платформасында шешендік квизді 10/10 орындап, сертификат алдым!';
         if (navigator.share) {

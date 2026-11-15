@@ -1,5 +1,24 @@
-﻿# Қажетсіз файлдар
+# ── Құпиялар: ешқашан commit-ке түспеуі керек ──
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# ── Жергілікті деректер (fallback режимі) ──
 backend/data/
-review-shots/
-*.zip
+!backend/data/.gitkeep
+
+# ── Тәуелділіктер ──
 node_modules/
+**/node_modules/
+
+# ── Тексеру/әзірлеу артефактілері ──
+review-shots/
+.review-tmp/
+coverage/
+*.log
+*.zip
+.DS_Store
+Thumbs.db

@@ -6,7 +6,8 @@
   <title>Менің профилім — Шешен сөз</title>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles/styles.css">
-  <script>(async()=>{try{const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const s=await r.json();if(!r.ok||!s.authenticated)throw 0}catch{location.replace('login.html')}})()</script>
+  <link rel="stylesheet" href="styles/a11y.css">
+  <script src="scripts/auth-guard.js"></script>
 </head>
 <body>
   <nav id="siteNav" aria-label="Негізгі мәзір"><a class="logo" href="index.html" aria-label="Шешен сөз — басты бет"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13.4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="16" r="7.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 2.6v5.4M16 24v5.4M2.6 16H8M24 16h5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Шешен сөз</span></a><div id="lk"><div class="lk-links"><a href="index.html" data-nav="index.html" title="Басты бет">Басты бет</a><a href="ne.html" data-nav="ne.html" title="Шешендік сөз">Шешендік сөз</a><a href="tarih.html" data-nav="tarih.html" title="Тарихы">Тарихы</a><a href="turler.html" data-nav="turler.html" title="Түрлері">Түрлері</a><a href="tulga.html" data-nav="tulga.html" title="Тұлғалар">Тұлғалар</a><a href="jinak.html" data-nav="jinak.html" title="Жинақ">Жинақ</a><a href="oyin.html" data-nav="oyin.html" title="Ойын">Ойын</a><a href="derek.html" data-nav="derek.html" title="Әдебиет">Әдебиет</a></div><div class="lk-actions"><a class="ai-nav-button" href="ai.html" data-nav="ai.html" title="Шешен AI"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.2l1.7 5.1 5.1 1.7-5.1 1.7L12 16.8l-1.7-5.1L5.2 10l5.1-1.7z" fill="currentColor"/><path d="M18.4 15.2l.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8z" fill="currentColor" opacity=".7"/></svg><span>Шешен AI</span></a><a class="progress-nav-button" href="progress.html" data-nav="progress.html" title="Оқу үлгерімі"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20V11M10 20V4M16 20v-6M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Үлгерім</span></a><a class="profile-nav-button" href="profile.html" data-nav="profile.html" title="Профиль"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.4 20.6c1.5-3.9 4.2-5.9 7.6-5.9s6.1 2 7.6 5.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Профиль</span></a><button id="snd" class="nav-sound" type="button" aria-label="Дыбысты өшіру" aria-pressed="true"><svg class="ic-sound" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.4h3.3L12 5.3v13.4L7.3 14.6H4z" fill="currentColor"/><path d="M15.4 8.7a4.8 4.8 0 0 1 0 6.6M18 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="ic-muted" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.4h3.3L12 5.3v13.4L7.3 14.6H4z" fill="currentColor"/><path d="M15.8 9.6l4.8 4.8M20.6 9.6l-4.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div><button id="bg" class="nav-burger" type="button" aria-label="Мәзірді ашу" aria-expanded="false" aria-controls="lk"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></nav>
@@ -46,9 +47,46 @@
       </form>
       <p id="profileMessage" class="login-message" role="status" aria-live="polite"></p>
       <div class="profile-actions"><a class="login-back" href="index.html">← Басты бетке қайту</a><button id="logoutButton" class="login-back" type="button">Жүйеден шығу</button></div>
+
+      <!-- Қауіпті аймақ: аккаунтты қатаң жою -->
+      <section class="danger-zone" aria-labelledby="dangerTitle">
+        <header class="danger-head">
+          <h2 id="dangerTitle" data-i18n="dangerTitle">Қауіпті аймақ</h2>
+          <p data-i18n="dangerIntro">Аккаунтыңызды жойсаңыз, профиліңіз, барлық оқу үлгеріміңіз, XP-іңіз, сақталған сөздеріңіз және AI чаттарыңыз толық өшеді. Бұл әрекетті кейін қайтару мүмкін емес.</p>
+        </header>
+        <button id="deleteAccountButton" class="danger-button" type="button" aria-haspopup="dialog" data-i18n="deleteAccount">Аккаунтты және барлық деректерімді жою</button>
+      </section>
     </section>
   </main>
+
+  <!-- Жоюды растау диалогы -->
+  <dialog id="deleteAccountDialog" class="danger-dialog" aria-labelledby="deleteDialogTitle">
+    <form method="dialog" class="danger-dialog-form">
+      <h2 id="deleteDialogTitle" data-i18n="deleteDialogTitle">Аккаунтты жою</h2>
+      <p class="danger-dialog-lead" data-i18n="deleteDialogLead">Бұл әрекет қайтарылмайды. Жалғастыру үшін төмендегі өрісті толтырыңыз.</p>
+      <p class="danger-dialog-warn"><span aria-hidden="true">⚠</span> <span data-i18n="deleteDialogWarn">Барлық деректеріңіз біржола өшеді.</span></p>
+      <label for="deleteConfirmInput" class="danger-label">
+        <span data-i18n="deleteConfirmLabel">Растау үшін <b>ЖОЮ</b> деп жазыңыз</span>
+      </label>
+      <input id="deleteConfirmInput" type="text" autocomplete="off" spellcheck="false" aria-describedby="deleteConfirmHint" placeholder="ЖОЮ">
+      <small id="deleteConfirmHint" class="danger-hint" data-i18n="deleteConfirmHint">Бас әріптермен, қазақша: ЖОЮ</small>
+      <div id="deletePasswordWrap" class="danger-field" hidden>
+        <label for="deletePasswordInput" data-i18n="deletePasswordLabel">Паролыңызды енгізіңіз</label>
+        <input id="deletePasswordInput" type="password" autocomplete="current-password">
+      </div>
+      <p class="danger-dialog-note" data-i18n="deleteGoogleNote">Пароль орнына Google аккаунтыңызбен де растай аласыз.</p>
+      <div id="deleteGoogleWrap" class="danger-google"></div>
+      <p id="deleteDialogMessage" class="login-message" role="alert" aria-live="assertive"></p>
+      <div class="danger-dialog-actions">
+        <button type="button" class="danger-cancel" id="deleteCancel" data-i18n="cancel">Болдырмау</button>
+        <button type="button" class="danger-confirm" id="deleteConfirm" disabled data-i18n="deleteConfirm">Біржола жою</button>
+      </div>
+    </form>
+  </dialog>
   <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
   <script src="scripts/profile.js" defer></script>
-<script src="scripts/user-state.js" defer></script><script src="scripts/nav.js" defer></script><script src="scripts/glossary.js" defer></script></body>
+<script src="scripts/user-state.js" defer></script><script src="scripts/nav.js" defer></script><script src="scripts/glossary.js" defer></script><script src="scripts/i18n.js" defer></script>
+<script src="scripts/a11y.js" defer></script>
+<script src="scripts/ux.js" defer></script>
+</body>
 </html>

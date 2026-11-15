@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Telegram бот арқылы күн сөзін алып, күн тапсырмасы туралы ескерту алыңыз.">
+  <meta name="theme-color" content="#0f2a52">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="kk_KZ">
+  <meta property="og:title" content="Telegram — Шешен сөз">
+  <meta property="og:image" content="https://zhaik.xyz/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Telegram — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="styles/a11y.css">
+  <link rel="stylesheet" href="styles/growth.css">
+  <script src="scripts/auth-guard.js"></script>
+</head>
+<body>
+  <nav id="siteNav" aria-label="Негізгі мәзір">
+    <a class="logo" href="index.html" aria-label="Шешен сөз — басты бет"><span>Шешен сөз</span></a>
+    <div id="lk"><div class="lk-links"><a href="index.html" data-nav="index.html">Басты бет</a><a href="invite.html" data-nav="invite.html">Шақыру</a><a href="feedback.html" data-nav="feedback.html">Кері байланыс</a></div></div>
+  </nav>
+  <main class="growth-shell">
+    <header class="growth-hero">
+      <span class="dashboard-kicker">TELEGRAM</span>
+      <h1>Күн сөзі — Telegram-да</h1>
+      <p class="growth-lead">Бот күн сайын шешендік сөз жібереді және күн тапсырмасын орындауды еске салады. Байланыстыру тегін және кез келген уақытта өшіруге болады.</p>
+    </header>
+
+    <section class="growth-panel">
+      <div id="telegramNotConfigured" class="growth-notice" hidden>
+        <h2>Бот әзірге қосылмаған</h2>
+        <p>Telegram ботын іске қосу үшін серверде <code>TELEGRAM_BOT_TOKEN</code> орта айнымалысын орнату қажет. Бұл мүмкіндік қосымша қызмет ретінде жоспарланған.</p>
+      </div>
+
+      <div id="telegramContent" hidden>
+        <div id="telegramLinked" class="telegram-linked" hidden>
+          <p class="telegram-status"><span aria-hidden="true">✓</span> Telegram байланысқан: <strong id="telegramUsername">—</strong></p>
+          <div class="telegram-prefs">
+            <label><input id="prefDailyWord" type="checkbox" checked> Күн сөзін жіберу</label>
+            <label><input id="prefReminders" type="checkbox" checked> Күн тапсырмасын еске салу</label>
+          </div>
+          <button class="btn o" id="telegramUnlink" type="button">Байланысты өшіру</button>
+        </div>
+
+        <div id="telegramUnlinked">
+          <button class="btn" id="telegramLink" type="button">Байланыстыру кодын алу</button>
+          <div id="telegramCodeBox" class="telegram-code-box" hidden>
+            <p>Кодты ботқа жіберіңіз:</p>
+            <p class="telegram-code"><code id="telegramCode">—</code></p>
+            <a class="btn o" id="telegramBotLink" href="#" target="_blank" rel="noopener">Telegram ботты ашу →</a>
+            <p class="growth-privacy">Код 15 минут ішінде жарамды.</p>
+          </div>
+        </div>
+      </div>
+      <p id="telegramMessage" class="login-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="growth-panel">
+      <h2 class="growth-title">Құпиялық</h2>
+      <ul class="growth-list">
+        <li>Telegram-ға тек чат идентификаторы және қолданушы аты сақталады.</li>
+        <li>Email, пароль және оқу нәтижелеріңіз ботқа жіберілмейді.</li>
+        <li>Байланысты кез келген уақытта өшіре аласыз — дерек бірден жойылады.</li>
+      </ul>
+    </section>
+  </main>
+  <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
+  <script src="scripts/user-state.js" defer></script>
+  <script src="scripts/nav.js" defer></script>
+  <script src="scripts/growth.js" defer></script>
+<script src="scripts/i18n.js" defer></script>
+<script src="scripts/a11y.js" defer></script>
+<script src="scripts/ux.js" defer></script>
+</body>
+</html>

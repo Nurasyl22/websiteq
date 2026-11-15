@@ -1,4 +1,4 @@
-﻿/* Шешен AI — чат тарихы және ықшам интерфейс. */
+/* Шешен AI — чат тарихы және ықшам интерфейс. */
 (() => {
   const $ = id => document.getElementById(id);
   const thread = $('thread');
@@ -45,13 +45,59 @@
   };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ── Фаза 6.1: дереккөз сілтемелері ───────────────────────────────────
+  const renderSources = sources => {
+    if (!Array.isArray(sources) || !sources.length) return '';
+    const links = sources
+      .filter(item => item && item.title && item.url)
+      .map(item => `<a href="${esc(item.url)}" target="_blank" rel="noopener">${esc(item.title)}</a>`)
+      .join(' · ');
+    return links ? `<div class="ai-sources"><span>Дереккөз:</span> ${links}</div>` : '';
+  };
+
+  // ── Фаза 6.5: «Дұрыс емес жауап туралы хабарлау» ──────────────────────
+  const appendReportButton = (bubbleEl, context) => {
+    const bar = document.createElement('div');
+    bar.className = 'ai-report-bar';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ai-report-btn';
+    button.textContent = '⚑ Қате туралы хабарла';
+    button.addEventListener('click', async () => {
+      const reason = window.prompt('Бұл жауапта қандай қате бар? Қысқаша жазыңыз (кемінде 5 таңба):');
+      if (!reason || reason.trim().length < 5) return;
+      button.disabled = true;
+      try {
+        const response = await fetch('/api/ai/report', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: reason.trim(), answer: context.answer.slice(0, 4000), prompt: context.prompt.slice(0, 2000) })
+        });
+        if (!response.ok) throw new Error('Жіберілмеді.');
+        button.textContent = '✓ Хабарланды. Рақмет!';
+        button.classList.add('is-sent');
+      } catch {
+        button.textContent = 'Жіберу сәтсіз — қайталап көріңіз';
+        button.disabled = false;
+      }
+    });
+    bar.append(button);
+    bubbleEl.parentElement.append(bar);
+  };
   const inlineMd = text => text
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
 
   const fmt = text => {
-    const lines = esc(text).split('\n');
+    // Фаза 6.3: дәлел құрылымы тегтерін түсті блоктарға айналдырамыз.
+    const raw = esc(text);
+    const withArgument = raw
+      .replace(/&lt;thesis&gt;([\s\S]*?)&lt;\/thesis&gt;/g, '<div class="arg-block arg-thesis"><span class="arg-label">Тезис</span>$1</div>')
+      .replace(/&lt;evidence&gt;([\s\S]*?)&lt;\/evidence&gt;/g, '<div class="arg-block arg-evidence"><span class="arg-label">Дәлел</span>$1</div>')
+      .replace(/&lt;conclusion&gt;([\s\S]*?)&lt;\/conclusion&gt;/g, '<div class="arg-block arg-conclusion"><span class="arg-label">Қорытынды</span>$1</div>');
+    const lines = withArgument.split('\n');
     let html = '';
     let list = null;
     const close = () => { if (list) { html += '</' + list + '>'; list = null; } };
@@ -213,6 +259,8 @@
       const decoder = new TextDecoder();
       let buffer = '';
       let answer = '';
+      let sources = [];
+      let moderated = false;
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -225,15 +273,20 @@
           let payload;
           try { payload = JSON.parse(line.slice(5).trim()); } catch { continue; }
           if (payload.error) throw new Error(payload.error);
+          if (payload.moderated) moderated = true;
+          // Фаза 6.1: дереккөздер бөлек оқиға ретінде келеді.
+          if (Array.isArray(payload.sources)) sources = payload.sources;
           if (payload.delta) {
             answer += payload.delta;
-            bot.innerHTML = fmt(answer);
+            bot.innerHTML = fmt(answer) + renderSources(sources);
             thread.scrollTop = thread.scrollHeight;
           }
         }
       }
       if (!answer.trim()) throw new Error('Бос жауап келді. Қайталап көріңіз.');
-      bot.innerHTML = fmt(answer);
+      bot.innerHTML = fmt(answer) + renderSources(sources);
+      // Фаза 6.5: «Қате туралы хабарла» батырмасы (модерация жауабында керек емес).
+      if (!moderated) appendReportButton(bot, { prompt, answer });
       chat.messages.push({ role: 'bot', text: answer });
     } catch (error) {
       bot.parentElement.classList.remove('is-typing');

@@ -1,4 +1,4 @@
-﻿.admin-shell{min-height:100vh;background:var(--bg)}
+.admin-shell{min-height:100vh;background:var(--bg)}
 .admin-hero{padding:24px max(22px,calc((100vw - 1120px)/2)) 52px;text-align:left;color:#fff;background:radial-gradient(circle at 80% 0,#345b98,var(--brand-solid,#1b3a6b) 64%)}
 .admin-topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:40px}
 .admin-topline a{color:#fff;text-decoration:none}.admin-logout{border:1px solid #ffffff70;border-radius:999px;padding:9px 17px;background:transparent;color:#fff;font:inherit;cursor:pointer}
@@ -10,3 +10,8 @@
 @media(max-width:700px){.admin-hero{padding:20px 20px 44px}.admin-topline{margin-bottom:30px}.admin-stats{grid-template-columns:1fr;gap:10px}.admin-stats article{padding:16px;grid-template-columns:1fr auto;align-items:center}.admin-stats strong{font-size:26px}.admin-list-head{align-items:stretch;flex-direction:column}.admin-search input{width:100%}}
 
 .admin-hero h1,.admin-eyebrow{color:#f4dda0}
+
+/* Аудит-лог */
+.admin-audit{margin-top:28px}
+.admin-audit-details{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font:12px ui-monospace,Consolas,monospace}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

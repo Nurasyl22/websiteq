@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const googleStep = document.querySelector('#googleStep');
   if (!googleStep) return;
 

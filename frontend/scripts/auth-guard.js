@@ -1,0 +1,23 @@
+/* Кіру қорғанысы — бұрын әр HTML беттің <head> ішінде inline скрипт ретінде тұрған.
+   CSP-тен 'unsafe-inline'-ды алып тастау үшін жалғыз, кэштелетін файлға шығарылды.
+
+   Ерекшеліктері:
+   - Жол ӘРҚАШАН абсолют ('/login.html'), сондықтан бет тереңдігіне тәуелді емес.
+     Бұрынғы нұсқаларда '../../login.html' деген қате жолдар болған.
+   - `defer` жоқ: бұрынғы inline скрипт сияқты синхронды түрде, бет көрінер алдында
+     орындалады. Сондықтан қорғалған бет мазмұны жарқ етіп көрінбейді.
+   - Желі қатесі де «кірмеген» деп есептеледі — қауіпсіз жаққа ауытқу. */
+(() => {
+  const toLogin = () => {
+    // Шексіз циклден қорғаныс: login бетінің өзінде қайта бағыттамаймыз.
+    if (location.pathname.endsWith('/login.html')) return;
+    location.replace('/login.html');
+  };
+  fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' })
+    .then(response => (response.ok ? response.json() : null))
+    .then(session => {
+      if (!session || session.authenticated !== true) toLogin();
+      else document.documentElement.dataset.authed = '1';
+    })
+    .catch(toLogin);
+})();

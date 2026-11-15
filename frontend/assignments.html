@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Мұғалім берген тапсырмалар: квиз, тұлға оқу, дау кейсі және флэшкарталар. Орындау күйі мен мерзімі.">
+  <meta name="theme-color" content="#0f2a52">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="kk_KZ">
+  <meta property="og:title" content="Менің тапсырмаларым — Шешен сөз">
+  <meta property="og:image" content="https://zhaik.xyz/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Менің тапсырмаларым — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="styles/a11y.css">
+  <link rel="stylesheet" href="styles/classroom.css">
+  <script src="scripts/auth-guard.js"></script>
+</head>
+<body>
+  <nav id="siteNav" aria-label="Негізгі мәзір">
+    <a class="logo" href="index.html" aria-label="Шешен сөз — басты бет"><span>Шешен сөз</span></a>
+    <div id="lk"><div class="lk-links"><a href="index.html" data-nav="index.html">Басты бет</a><a href="oyin.html" data-nav="oyin.html">Ойын</a><a href="classroom.html" data-nav="classroom.html">Сынып</a></div></div>
+  </nav>
+  <main class="teacher-shell">
+    <header class="teacher-hero">
+      <span class="dashboard-kicker">ТАПСЫРМАЛАР</span>
+      <h1>Мұғалім берген тапсырмалар</h1>
+      <p class="teacher-lead">Мұғалім қойған тапсырмалар мен олардың мерзімі. Орындалғанын белгілеп, нәтижеңді сақтай аласыз.</p>
+    </header>
+
+    <section class="teacher-panel">
+      <h2 class="teacher-section-title">Сыныпқа қосылу</h2>
+      <form id="joinForm" class="teacher-form" novalidate>
+        <label>Сынып коды <input id="joinCode" type="text" maxlength="12" placeholder="ABC123" autocomplete="off" required></label>
+        <button class="btn" type="submit">Қосылу</button>
+      </form>
+      <p id="joinMessage" class="login-message" role="status" aria-live="polite"></p>
+      <div id="joinPrivacy" class="teacher-privacy-box" hidden></div>
+    </section>
+
+    <section class="teacher-panel">
+      <h2 class="teacher-section-title">Тапсырмалар</h2>
+      <div id="assignmentHost" class="student-assignments"><p class="fb">Жүктеліп жатыр…</p></div>
+    </section>
+  </main>
+  <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
+  <script src="scripts/user-state.js" defer></script>
+  <script src="scripts/nav.js" defer></script>
+  <script src="scripts/classroom.js" defer></script>
+<script src="scripts/i18n.js" defer></script>
+<script src="scripts/a11y.js" defer></script>
+<script src="scripts/ux.js" defer></script>
+</body>
+</html>

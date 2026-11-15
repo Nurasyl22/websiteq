@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Әкімші панелі — Шешен сөз</title>
   <link rel="stylesheet" href="/styles/styles.css">
+  <link rel="stylesheet" href="styles/a11y.css">
   <link rel="stylesheet" href="/styles/admin.css">
 </head>
 <body>
@@ -32,9 +33,27 @@
           <table><thead><tr><th>Қолданушы</th><th>Gmail</th><th>XP</th><th>Квиз</th><th>Үздік ұпай</th><th>Тіркелген</th></tr></thead><tbody id="users"></tbody></table>
         </div>
         <p id="empty" class="admin-empty" hidden>Іздеуге сай қолданушы табылмады.</p>
+
+        <!-- Аудит-лог: кім, не, қашан -->
+        <div class="admin-audit">
+          <div class="admin-list-head">
+            <div><h2>Әрекеттер журналы</h2><p>Әкімші әрекеттерінің соңғы жазбалары (аудит-лог).</p></div>
+            <label class="admin-search"><span class="sr-only">Журналдан іздеу</span><input id="auditSearch" type="search" placeholder="Әрекет немесе email бойынша іздеу"></label>
+          </div>
+          <div class="admin-table-wrap">
+            <table>
+              <thead><tr><th>Уақыты</th><th>Кім</th><th>Әрекет</th><th>Нысан</th><th>Толығырақ</th></tr></thead>
+              <tbody id="auditRows"></tbody>
+            </table>
+          </div>
+          <p id="auditEmpty" class="admin-empty" hidden>Әзірге жазба жоқ.</p>
+        </div>
       </div>
     </section>
   </main>
   <script src="/scripts/admin.js" defer></script>
+<script src="scripts/i18n.js" defer></script>
+<script src="scripts/a11y.js" defer></script>
+<script src="scripts/ux.js" defer></script>
 </body>
 </html>

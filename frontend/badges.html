@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Жетістік белгілері: 7 күн қатарынан, 10/10 квиз, 50 сөз сақтадым және басқа да марапаттар.">
+  <meta name="theme-color" content="#0f2a52">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="kk_KZ">
+  <meta property="og:title" content="Жетістіктер — Шешен сөз">
+  <meta property="og:image" content="https://zhaik.xyz/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Жетістіктер — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="styles/a11y.css">
+  <link rel="stylesheet" href="styles/game.css">
+  <script src="scripts/auth-guard.js"></script>
+</head>
+<body>
+  <nav id="siteNav" aria-label="Негізгі мәзір">
+    <a class="logo" href="index.html" aria-label="Шешен сөз — басты бет"><span>Шешен сөз</span></a>
+    <div id="lk"><div class="lk-links"><a href="index.html" data-nav="index.html">Басты бет</a><a href="progress.html" data-nav="progress.html">Үлгерім</a><a href="league.html" data-nav="league.html">Лига</a></div></div>
+  </nav>
+  <main class="game-page">
+    <header class="game-hero">
+      <span class="dashboard-kicker">ЖЕТІСТІКТЕР</span>
+      <h1>Менің белгілерім</h1>
+      <p class="game-lead">Тапсырмаларды орындап, белгілерді жина. Белгілер автоматты түрде серверде есептеледі.</p>
+      <p class="learn-counter" id="badgeSummary">—</p>
+      <p class="duel-status" id="badgeToast" hidden role="status" aria-live="polite"></p>
+    </header>
+    <section class="game-panel">
+      <div class="badge-grid" id="badgeHost"><p class="fb">Жүктеліп жатыр…</p></div>
+    </section>
+  </main>
+  <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
+  <script src="scripts/user-state.js" defer></script>
+  <script src="scripts/nav.js" defer></script>
+  <script src="scripts/game.js" defer></script>
+<script src="scripts/i18n.js" defer></script>
+<script src="scripts/a11y.js" defer></script>
+<script src="scripts/ux.js" defer></script>
+</body>
+</html>

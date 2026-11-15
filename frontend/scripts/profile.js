@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const form = document.querySelector('#profileForm');
   if (!form) return;
   const message = document.querySelector('#profileMessage');
@@ -79,4 +79,95 @@
     location.replace('login.html');
   });
 
+  // ── Аккаунтты және барлық деректерді жою ──────────────────────────
+  // Растау: «ЖОЮ» деп жазу + (пароль бар болса) пароль НЕМЕСЕ Google credential.
+  const deleteButton = document.querySelector('#deleteAccountButton');
+  const deleteDialog = document.querySelector('#deleteAccountDialog');
+  if (deleteButton && deleteDialog) {
+    const confirmInput = document.querySelector('#deleteConfirmInput');
+    const confirmButton = document.querySelector('#deleteConfirm');
+    const cancelButton = document.querySelector('#deleteCancel');
+    const passwordWrap = document.querySelector('#deletePasswordWrap');
+    const passwordInput = document.querySelector('#deletePasswordInput');
+    const googleWrap = document.querySelector('#deleteGoogleWrap');
+    const dialogMessage = document.querySelector('#deleteDialogMessage');
+    let hasPassword = false;
+    let credential = '';
+    const CONFIRM_WORD = 'ЖОЮ';
+
+    const setDialogMessage = (text, error = false) => {
+      dialogMessage.textContent = text;
+      dialogMessage.classList.toggle('is-error', error);
+    };
+    const refreshConfirmState = () => {
+      const typed = confirmInput.value.trim().toUpperCase() === CONFIRM_WORD;
+      const hasVerifier = (hasPassword && passwordInput.value.length > 0) || Boolean(credential);
+      confirmButton.disabled = !(typed && hasVerifier);
+    };
+
+    // Профиль жүктелгенде hasPassword мәнін аламыз.
+    fetch('/api/auth/profile', { credentials: 'same-origin', cache: 'no-store' })
+      .then(async response => (response.ok ? response.json() : null))
+      .then(result => {
+        hasPassword = Boolean(result && result.hasPassword);
+        if (hasPassword) passwordWrap.hidden = false;
+        else googleWrap.hidden = true;
+      })
+      .catch(() => {});
+
+    deleteButton.addEventListener('click', () => {
+      confirmInput.value = '';
+      passwordInput.value = '';
+      credential = '';
+      setDialogMessage('');
+      confirmButton.disabled = true;
+      deleteDialog.showModal();
+      confirmInput.focus();
+    });
+
+    cancelButton.addEventListener('click', () => deleteDialog.close());
+    confirmInput.addEventListener('input', refreshConfirmState);
+    passwordInput.addEventListener('input', refreshConfirmState);
+
+    confirmButton.addEventListener('click', async () => {
+      confirmButton.disabled = true;
+      setDialogMessage('Жойылып жатыр…');
+      try {
+        const payload = { confirm: true };
+        if (hasPassword && passwordInput.value) payload.password = passwordInput.value;
+        else if (credential) payload.credential = credential;
+        const response = await fetch('/api/auth/account', {
+          method: 'DELETE', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || 'Аккаунтты жою мүмкін болмады.');
+        setDialogMessage('Аккаунтыңыз жойылды. Бет жабылып жатыр…');
+        // Барлық жергілікті көшірмелерді де тазалаймыз.
+        try {
+          for (const key of ['sheshenTheme', 'sheshenLang', 'sheshenSound', 'aiEffort', 'done', 'sheshenDaily', 'sheshenLearning', 'sheshenRef', 'sheshen-chats', 'sheshen-saved']) localStorage.removeItem(key);
+        } catch { /* localStorage қолжетімсіз */ }
+        setTimeout(() => location.replace('login.html'), 900);
+      } catch (error) {
+        setDialogMessage(error.message || 'Серверге қосылмады.', true);
+        confirmButton.disabled = false;
+      }
+    });
+
+    // Google растауы (пароль жоқ аккаунттар үшін).
+    const setupGoogleDelete = async () => {
+      if (hasPassword) return;
+      try {
+        const config = await (await fetch('/api/auth/config', { cache: 'no-store' })).json();
+        if (!config.googleClientId || !window.google?.accounts?.id) return;
+        window.google.accounts.id.initialize({
+          client_id: config.googleClientId,
+          callback: response => { credential = response.credential; refreshConfirmState(); }
+        });
+        window.google.accounts.id.renderButton(googleWrap, { type: 'standard', theme: 'outline', size: 'medium', shape: 'pill', text: 'continue_with' });
+      } catch { /* Google жоқ болса пароль жолы қалады */ }
+    };
+    deleteDialog.addEventListener('toggle', () => { if (deleteDialog.open) setupGoogleDelete(); });
+  }
 })();

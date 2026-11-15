@@ -64,4 +64,51 @@
       status.textContent = error.message;
       status.classList.add('is-error');
     });
+
+  // ── Аудит-лог ──────────────────────────────────────────────────────
+  const auditRows = document.querySelector('#auditRows');
+  const auditEmpty = document.querySelector('#auditEmpty');
+  const auditSearch = document.querySelector('#auditSearch');
+  if (auditRows) {
+    let entries = [];
+    const ACTION_LABELS = {
+      'content.update': 'Контент жаңартылды',
+      'user.patch': 'Қолданушы өзгертілді',
+      'user.delete': 'Қолданушы жойылды',
+      'account.self_delete': 'Өз аккаунтын жойды'
+    };
+    const paint = () => {
+      const query = (auditSearch?.value || '').trim().toLowerCase();
+      const visible = entries.filter(entry => {
+        if (!query) return true;
+        return `${entry.actor?.email || ''} ${entry.action} ${entry.target || ''}`.toLowerCase().includes(query);
+      });
+      auditRows.replaceChildren();
+      for (const entry of visible) {
+        const row = document.createElement('tr');
+        const when = document.createElement('td');
+        when.textContent = entry.ts ? new Intl.DateTimeFormat('kk-KZ', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(entry.ts)) : '—';
+        const who = document.createElement('td');
+        who.textContent = entry.actor?.email || '—';
+        const action = document.createElement('td');
+        action.textContent = ACTION_LABELS[entry.action] || entry.action || '—';
+        const target = document.createElement('td');
+        target.textContent = entry.target || '—';
+        const details = document.createElement('td');
+        details.className = 'admin-audit-details';
+        details.textContent = entry.details ? JSON.stringify(entry.details) : '';
+        row.append(when, who, action, target, details);
+        auditRows.append(row);
+      }
+      if (auditEmpty) auditEmpty.hidden = visible.length > 0;
+    };
+    auditSearch?.addEventListener('input', paint);
+    fetch('/api/admin/audit?limit=100', { credentials: 'same-origin', cache: 'no-store' })
+      .then(response => (response.ok ? response.json() : null))
+      .then(result => {
+        entries = result?.entries || [];
+        paint();
+      })
+      .catch(() => { if (auditEmpty) auditEmpty.hidden = false; });
+  }
 })();

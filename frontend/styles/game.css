@@ -1,0 +1,91 @@
+/* Фаза 4: ойын және мотивация беттерінің стильдері */
+
+.game-page{max-width:960px;margin:0 auto;padding:clamp(18px,3vw,34px) clamp(14px,3vw,28px) 60px}
+.game-hero{margin-bottom:20px}
+.game-hero h1{margin:6px 0 10px;color:var(--ink);font:700 clamp(24px,4vw,36px) 'Noto Serif',Georgia,serif;letter-spacing:-.02em}
+.game-lead{margin:0;max-width:70ch;color:var(--mut);font-size:14.5px;line-height:1.7}
+.game-panel{margin-top:16px;padding:clamp(16px,3vw,26px);border:1px solid var(--ln);border-radius:18px;background:var(--sf)}
+
+/* Дуэль */
+.duel-start{display:grid;gap:14px;max-width:520px}
+.duel-code-box{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.duel-code{font:700 30px/1 ui-monospace,Consolas,monospace;letter-spacing:.28em;color:var(--blue);padding:12px 18px;border:1px dashed var(--gold);border-radius:12px;background:color-mix(in srgb,var(--gold) 8%,var(--bg))}
+.duel-copy{padding:10px 16px;border:1px solid var(--ln);border-radius:999px;background:var(--sf);color:var(--ink);font:500 13px 'Noto Sans',system-ui,sans-serif;cursor:pointer}
+.duel-join{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.duel-join input{height:46px;padding:0 14px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font:600 18px ui-monospace,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;width:190px;text-align:center}
+.duel-players{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin:18px 0}
+.duel-player{display:grid;gap:4px;padding:14px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);text-align:center}
+.duel-player strong{font:700 26px 'Noto Serif',Georgia,serif;color:var(--blue)}
+.duel-player small{color:var(--mut);font-size:11.5px}
+.duel-player.is-ready{border-color:var(--ok)}
+.duel-vs{color:var(--mut);font:700 14px 'Noto Sans',system-ui,sans-serif}
+.duel-status{padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--gold) 10%,var(--bg));color:var(--ink);font-size:13px;text-align:center}
+
+/* Жарыс */
+.contest-form{display:grid;gap:12px}
+.contest-form textarea{width:100%;min-height:180px;padding:14px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--ink);font:14.5px/1.7 'Noto Sans',system-ui,sans-serif;resize:vertical}
+.contest-form select{height:44px;padding:0 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font:14px 'Noto Sans',system-ui,sans-serif}
+.contest-meta{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+.contest-result{display:grid;gap:10px;margin-top:14px;padding:16px;border:1px solid var(--ln);border-radius:14px;background:var(--bg)}
+.contest-score{margin:0;color:var(--blue);font:700 34px 'Noto Serif',Georgia,serif}
+.contest-feedback{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.contest-feedback li{padding:10px 13px;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;background:var(--sf);color:var(--ink);font-size:13px;line-height:1.65}
+.contest-feedback b{color:var(--blue)}
+
+/* Белгілер */
+.badge-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.badge-card{display:grid;gap:5px;padding:16px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);text-align:center;opacity:.55;transition:opacity .15s,border-color .15s}
+.badge-card.is-earned{opacity:1;border-color:color-mix(in srgb,var(--gold) 55%,var(--ln));background:color-mix(in srgb,var(--gold) 8%,var(--bg))}
+.badge-icon{font-size:28px}
+.badge-card strong{color:var(--ink);font-size:13.5px}
+.badge-card small{color:var(--mut);font-size:11.5px;line-height:1.5}
+.badge-date{color:var(--gold);font-size:10.5px}
+
+/* Лига */
+.league-table{width:100%;border-collapse:collapse}
+.league-table th{text-align:left;padding:9px 10px;border-bottom:1px solid var(--ln);color:var(--mut);font:600 11px 'Noto Sans',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.league-table td{padding:11px 10px;border-bottom:1px solid color-mix(in srgb,var(--ln) 60%,transparent);color:var(--ink);font-size:13.5px}
+.league-table tr.is-me{background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.league-rank{width:44px;color:var(--mut);font-variant-numeric:tabular-nums}
+.league-xp{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.league-top3 .league-rank{color:var(--gold);font-weight:700}
+
+/* Би рөлінде: тармақталған кейс */
+.case-branch{margin-top:14px;padding:16px;border:1px solid var(--ln);border-radius:14px;background:var(--bg)}
+.case-branch h3{margin:0 0 8px;color:var(--blue);font:700 15px 'Noto Serif',Georgia,serif}
+.case-branch p{margin:0 0 8px;color:var(--ink);font-size:13.5px;line-height:1.7}
+.case-lesson{padding:10px 13px;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--gold) 8%,var(--sf));color:var(--ink);font-size:13px}
+.case-lesson b{color:var(--blue)}
+.case-option.is-chosen{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--bg))}
+.case-option.is-correct{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--bg))}
+
+/* QR сертификат */
+.certificate-qr{display:grid;place-items:center;gap:10px;margin-top:14px}
+.certificate-qr canvas{border:8px solid #fff;border-radius:12px;background:#fff}
+.certificate-code{font:600 13px ui-monospace,Consolas,monospace;letter-spacing:.14em;color:var(--mut)}
+
+@media(prefers-reduced-motion:reduce){.badge-card{transition:none}}
+@media(max-width:620px){
+  .duel-players{grid-template-columns:1fr;gap:8px}
+  .duel-vs{display:none}
+  .game-panel{padding:14px}
+}
+
+/* Би рөлінде: тармақталған кейстер */
+.dau-branch-title{margin:0 0 6px;color:var(--blue);font:700 18px 'Noto Serif',Georgia,serif}
+.dau-branch-lead{margin:0 0 14px;color:var(--mut);font-size:13px;line-height:1.65}
+.case-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.case-chip{padding:8px 14px;border:1px solid var(--ln);border-radius:999px;background:var(--bg);color:var(--ink);font:500 12.5px 'Noto Sans',system-ui,sans-serif;text-decoration:none}
+.case-chip:hover{border-color:var(--gold)}
+.case-chip.is-active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--bg));font-weight:600}
+.case-context{margin:0 0 14px;color:var(--ink);font-size:14px;line-height:1.75}
+.case-sides{display:grid;gap:9px;margin-bottom:16px}
+.case-sides div{padding:11px 14px;border-left:3px solid var(--gold);border-radius:0 8px 8px 0;background:var(--sf);color:var(--ink);font-size:13px;line-height:1.7}
+.case-sides b{color:var(--blue)}
+.case-options{display:grid;gap:9px;margin:14px 0}
+.case-options .case-option{text-align:left;border:1px solid var(--ln);border-radius:12px;padding:13px 16px;background:var(--bg);color:var(--ink);font:14px 'Noto Sans',system-ui,sans-serif;cursor:pointer}
+.case-options .case-option:hover:not(:disabled){border-color:var(--gold)}
+.case-options .case-option:disabled{cursor:default}
+/* Сертификат QR */
+.cert-qr-note{margin:8px 0 0;color:var(--mut);font-size:11.5px;text-align:center}
+.certificate-qr canvas{display:block;margin:0 auto}

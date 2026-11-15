@@ -1,0 +1,83 @@
+/* Фаза 5: мұғалім кабинеті және оқушы тапсырмалары */
+
+.teacher-shell{max-width:1120px;margin:0 auto;padding:clamp(18px,3vw,36px) clamp(14px,3vw,28px) 64px}
+.teacher-hero{margin-bottom:22px}
+.teacher-hero h1{margin:6px 0 10px;color:var(--ink);font:700 clamp(25px,4vw,36px) 'Noto Serif',Georgia,serif;letter-spacing:-.02em}
+.teacher-lead{margin:0;max-width:72ch;color:var(--mut);font-size:14.5px;line-height:1.7}
+.teacher-role{margin:12px 0 0;padding:9px 14px;border-radius:10px;background:color-mix(in srgb,var(--gold) 10%,var(--sf));color:var(--ink);font-size:12.5px;display:inline-block}
+.teacher-role.is-error{background:color-mix(in srgb,var(--bad) 12%,var(--sf));color:var(--bad)}
+
+.teacher-panel{margin-top:16px;padding:clamp(16px,3vw,26px);border:1px solid var(--ln);border-radius:18px;background:var(--sf)}
+.teacher-section-title{margin:0 0 14px;color:var(--blue);font:700 18px 'Noto Serif',Georgia,serif}
+.teacher-subtitle{margin:22px 0 12px;color:var(--ink);font:700 15px 'Noto Serif',Georgia,serif}
+.teacher-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end}
+.teacher-form label{display:grid;gap:6px;color:var(--mut);font-size:12.5px}
+.teacher-form input,.teacher-form select,.teacher-form textarea{width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--ink);font:14px 'Noto Sans',system-ui,sans-serif}
+.teacher-form textarea{min-height:76px;resize:vertical;line-height:1.6}
+.teacher-form input:focus-visible,.teacher-form select:focus-visible,.teacher-form textarea:focus-visible{outline:0;border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
+.teacher-form button{justify-self:start}
+.assignment-form{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.assignment-wide{grid-column:1/-1}
+
+.class-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.class-card{display:grid;gap:7px;padding:15px 17px;border:1px solid var(--ln);border-radius:14px;background:var(--bg);cursor:pointer;text-align:left;transition:border-color .15s}
+.class-card:hover{border-color:var(--gold)}
+.class-card.is-active{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,var(--bg))}
+.class-card strong{color:var(--ink);font-size:14.5px}
+.class-card small{color:var(--mut);font-size:11.5px}
+.class-card code{font:600 13px ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--blue)}
+
+.class-detail-head{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:start;margin-bottom:16px}
+.teacher-join{margin:0;color:var(--mut);font-size:12.5px}
+.teacher-join code{font:700 15px ui-monospace,Consolas,monospace;letter-spacing:.16em;color:var(--blue);background:color-mix(in srgb,var(--gold) 10%,var(--bg));padding:3px 9px;border-radius:6px}
+.teacher-copy{margin-left:8px;padding:5px 11px;border:1px solid var(--ln);border-radius:999px;background:var(--bg);color:var(--ink);font:500 11.5px 'Noto Sans',system-ui,sans-serif;cursor:pointer}
+.teacher-actions{display:flex;gap:9px;flex-wrap:wrap}
+.teacher-actions .btn{margin:0;font-size:13px;padding:9px 16px}
+
+.teacher-stats{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.teacher-stats div{padding:11px 17px;border:1px solid var(--ln);border-radius:12px;background:var(--bg);min-width:120px}
+.teacher-stats span{display:block;color:var(--mut);font-size:11px}
+.teacher-stats strong{color:var(--blue);font:700 20px 'Noto Serif',Georgia,serif}
+
+.teacher-table-wrap{overflow-x:auto}
+.teacher-table{width:100%;border-collapse:collapse;min-width:720px}
+.teacher-table th{text-align:left;padding:9px 10px;border-bottom:1px solid var(--ln);color:var(--mut);font:600 10.5px 'Noto Sans',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.teacher-table td{padding:10px;border-bottom:1px solid color-mix(in srgb,var(--ln) 55%,transparent);color:var(--ink);font-size:13px}
+.teacher-table tr.is-active td:first-child{border-left:3px solid var(--ok)}
+.teacher-remove{padding:4px 10px;border:1px solid color-mix(in srgb,var(--bad) 45%,var(--ln));border-radius:999px;background:transparent;color:var(--bad);font:500 11px 'Noto Sans',system-ui,sans-serif;cursor:pointer}
+.teacher-privacy{margin:12px 0 0;color:var(--mut);font-size:11.5px;line-height:1.6}
+
+.weak-topics{display:flex;flex-wrap:wrap;gap:8px}
+.weak-topic{padding:7px 13px;border:1px solid color-mix(in srgb,var(--bad) 35%,var(--ln));border-radius:999px;background:color-mix(in srgb,var(--bad) 7%,var(--bg));color:var(--ink);font-size:12px}
+.weak-topic b{color:var(--bad)}
+
+.assignment-list{display:grid;gap:10px}
+.assignment-card{display:grid;gap:6px;padding:14px 16px;border:1px solid var(--ln);border-radius:13px;background:var(--bg)}
+.assignment-card header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.assignment-card strong{color:var(--ink);font-size:14px}
+.assignment-kind{padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--blue) 12%,var(--bg));color:var(--blue);font-size:10.5px;font-weight:600;letter-spacing:.04em}
+.assignment-card small{color:var(--mut);font-size:11.5px}
+.assignment-card p{margin:0;color:var(--mut);font-size:12.5px;line-height:1.6}
+.assignment-due{color:var(--gold)!important;font-weight:600}
+.assignment-due.is-overdue{color:var(--bad)!important}
+.assignment-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.assignment-actions .btn,.assignment-actions button{margin:0;padding:7px 14px;font-size:12px;border-radius:999px}
+
+.student-assignments{display:grid;gap:12px}
+.student-assignment{display:grid;gap:8px;padding:16px 18px;border:1px solid var(--ln);border-radius:14px;background:var(--bg)}
+.student-assignment.is-done{border-color:color-mix(in srgb,var(--ok) 45%,var(--ln))}
+.student-assignment.is-overdue{border-color:color-mix(in srgb,var(--bad) 45%,var(--ln))}
+.status-pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11px;font-weight:600}
+.status-pill.is-pending{background:color-mix(in srgb,var(--gold) 16%,var(--bg));color:var(--ink)}
+.status-pill.is-progress{background:color-mix(in srgb,var(--blue) 14%,var(--bg));color:var(--blue)}
+.status-pill.is-done{background:color-mix(in srgb,var(--ok) 16%,var(--bg));color:var(--ok)}
+.teacher-privacy-box{margin-top:12px;padding:14px 16px;border-left:3px solid var(--gold);border-radius:0 10px 10px 0;background:var(--bg);color:var(--ink);font-size:12.5px;line-height:1.7}
+.teacher-privacy-box h3{margin:0 0 6px;color:var(--blue);font:700 13.5px 'Noto Sans',system-ui,sans-serif}
+.teacher-privacy-box ul{margin:0;padding-left:18px}
+.teacher-privacy-box .no-see{color:var(--bad)}
+
+@media(max-width:620px){
+  .teacher-panel{padding:14px}
+  .teacher-form{grid-template-columns:1fr}
+  .class-detail-head{flex-direction:column}
+}

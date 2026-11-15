@@ -1,0 +1,156 @@
+{
+    "common":  {
+                   "loading":  "Loading…",
+                   "retry":  "Retry",
+                   "close":  "Close",
+                   "cancel":  "Cancel",
+                   "save":  "Save",
+                   "delete":  "Delete",
+                   "back":  "Back",
+                   "next":  "Next",
+                   "finish":  "Finish",
+                   "search":  "Search",
+                   "empty":  "No data yet",
+                   "error":  "Something went wrong. Please try again.",
+                   "offline":  "No internet connection",
+                   "streak":  "day streak",
+                   "xp":  "XP"
+               },
+    "nav":  {
+                "home":  "Home",
+                "eloquence":  "Eloquence",
+                "history":  "History",
+                "forms":  "Forms",
+                "figures":  "Figures",
+                "collection":  "Collection",
+                "game":  "Game",
+                "sources":  "Sources",
+                "ai":  "Sheshen AI",
+                "progress":  "Progress",
+                "profile":  "Profile",
+                "sound":  "Sound",
+                "lang":  "Interface language"
+            },
+    "home":  {
+                 "primaryCta":  "Go to today\u0027s task",
+                 "reviewTitle":  "Review today",
+                 "reviewUnit":  "questions",
+                 "reviewEmpty":  "No questions to review today. Complete a new task.",
+                 "reviewReady":  "Ready to review. Reinforce it today.",
+                 "reviewAction":  "Start reviewing",
+                 "recommendTitle":  "Recommended for you",
+                 "weakTopics":  "Weak topics",
+                 "myLearning":  "My learning"
+             },
+    "accessibility":  {
+                          "largeText":  "Large text",
+                          "largeTextOn":  "Large text is on",
+                          "contrast":  "High contrast",
+                          "skip":  "Skip to main content"
+                      },
+    "review":  {
+                   "title":  "Today\u0027s review",
+                   "lead":  "Questions you answered wrong return after 1, 3, 7 and 14 days. Correct answers increase the interval.",
+                   "empty":  "No questions to review today",
+                   "done":  "Review complete",
+                   "known":  "Knew it",
+                   "unknown":  "Didn\u0027t know"
+               },
+    "flashcards":  {
+                       "title":  "Figures and terms",
+                       "lead":  "Tap a card to see the answer. \"Don\u0027t know\" adds the card to review.",
+                       "know":  "I know",
+                       "dontKnow":  "Don\u0027t know",
+                       "flip":  "Flip",
+                       "done":  "All cards reviewed!"
+                   },
+    "diagnostic":  {
+                       "title":  "Diagnostic test",
+                       "lead":  "10 questions from 5 topics. Your weak topics are identified from the result.",
+                       "result":  "Result",
+                       "weak":  "Weak topics"
+                   },
+    "graph":  {
+                  "title":  "Connections between figures",
+                  "lead":  "Who was a contemporary, who studied under whom, who was a rival.",
+                  "timeline":  "Timeline",
+                  "regions":  "By region",
+                  "all":  "All",
+                  "contemporary":  "contemporary",
+                  "mentor":  "mentor-student",
+                  "rival":  "rival",
+                  "kin":  "kin",
+                  "successor":  "successor"
+              },
+    "duel":  {
+                 "title":  "Compete with a friend",
+                 "lead":  "Create a room and send the code to a friend. You both play the same quiz.",
+                 "create":  "Create room",
+                 "join":  "Join with code",
+                 "start":  "Start",
+                 "copy":  "Copy code",
+                 "waiting":  "Waiting for an opponent…",
+                 "finished":  "Duel finished"
+             },
+    "league":  {
+                   "title":  "Weekly league",
+                   "student":  "Student",
+                   "weeklyXp":  "Weekly XP"
+               },
+    "badges":  {
+                   "title":  "My badges",
+                   "earned":  "Earned",
+                   "locked":  "Not yet earned"
+               },
+    "contest":  {
+                    "title":  "One-minute speech",
+                    "lead":  "Choose a topic and write 120–3000 characters. AI will grade it.",
+                    "submit":  "Grade with AI",
+                    "score":  "Score",
+                    "top":  "Top this week"
+                },
+    "teacher":  {
+                    "title":  "My classes",
+                    "lead":  "Create a class and add students with a code.",
+                    "newClass":  "New class",
+                    "className":  "Class name",
+                    "school":  "School",
+                    "createClass":  "Create class",
+                    "joinCode":  "Join code",
+                    "students":  "Students",
+                    "weakTopics":  "Weak topics",
+                    "assign":  "Assign",
+                    "exportCsv":  "Download CSV",
+                    "privacy":  "The teacher sees only name, XP, quiz count, best score, streak and weak topics."
+                },
+    "ai":  {
+               "title":  "Sheshen AI",
+               "placeholder":  "Write to Sheshen AI…",
+               "send":  "Send",
+               "mic":  "Voice input",
+               "report":  "Report an error",
+               "sources":  "Source",
+               "modes":  {
+                             "chat":  "Q\u0026A",
+                             "coach":  "Speech feedback",
+                             "debate":  "Debate",
+                             "essay":  "Essay",
+                             "explain":  "Explain",
+                             "argument":  "Argument structure"
+                         }
+           },
+    "profile":  {
+                    "title":  "My profile",
+                    "dangerTitle":  "Danger zone",
+                    "dangerIntro":  "Deleting your account permanently removes your profile, all progress, XP, saved words and AI chats. This cannot be undone.",
+                    "deleteAccount":  "Delete my account and all my data",
+                    "deleteDialogTitle":  "Delete account",
+                    "deleteDialogLead":  "This action cannot be undone. Fill in the field below to continue.",
+                    "deleteDialogWarn":  "All your data will be permanently deleted.",
+                    "deleteConfirmLabel":  "Type \u003cb\u003eЖОЮ\u003c/b\u003e to confirm",
+                    "deleteConfirmHint":  "In capital letters, in Kazakh: ЖОЮ",
+                    "deletePasswordLabel":  "Enter your password",
+                    "deleteGoogleNote":  "You can also confirm with your Google account instead of a password.",
+                    "deleteConfirm":  "Delete permanently"
+                }
+}

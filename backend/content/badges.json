@@ -1,0 +1,130 @@
+[
+  {
+    "id": "first_game",
+    "title": "Алғашқы ойын",
+    "icon": "🏅",
+    "description": "Бірінші ойынды орындадың.",
+    "rule": { "type": "runs", "min": 1 },
+    "xp": 0
+  },
+  {
+    "id": "perfect_quiz",
+    "title": "10/10 квиз",
+    "icon": "🎯",
+    "description": "Бір квизде 10 сұрақтың барлығына дұрыс жауап бердің.",
+    "rule": { "type": "best", "min": 10 },
+    "xp": 0
+  },
+  {
+    "id": "streak_3",
+    "title": "3 күн қатарынан",
+    "icon": "🔥",
+    "description": "Үш күн қатарынан белсенді болдың.",
+    "rule": { "type": "streak", "min": 3 },
+    "xp": 0
+  },
+  {
+    "id": "streak_7",
+    "title": "7 күн қатарынан",
+    "icon": "🌟",
+    "description": "Бір апта бойы үзіліссіз жаттықтың.",
+    "rule": { "type": "streak", "min": 7 },
+    "xp": 0
+  },
+  {
+    "id": "streak_30",
+    "title": "30 күн қатарынан",
+    "icon": "👑",
+    "description": "Бір ай бойы тапсырма орындадың.",
+    "rule": { "type": "streak", "min": 30 },
+    "xp": 0
+  },
+  {
+    "id": "words_50",
+    "title": "50 сөз сақтадым",
+    "icon": "📚",
+    "description": "Жинаққа 50 сөз сақтадың.",
+    "rule": { "type": "savedWords", "min": 50 },
+    "xp": 0
+  },
+  {
+    "id": "words_10",
+    "title": "10 сөз сақтадым",
+    "icon": "📖",
+    "description": "Жинаққа 10 сөз сақтадың.",
+    "rule": { "type": "savedWords", "min": 10 },
+    "xp": 0
+  },
+  {
+    "id": "tole_expert",
+    "title": "Төле би сарапшысы",
+    "icon": "⚖️",
+    "description": "Төле би туралы бетті оқып, квизде оған қатысты сұрақтарға дұрыс жауап бердің.",
+    "rule": { "type": "personVisited", "slug": "tole-bi" },
+    "xp": 0
+  },
+  {
+    "id": "case_master",
+    "title": "Дау шешуші",
+    "icon": "🧭",
+    "description": "Барлық дау кейстеріне жауап бердің.",
+    "rule": { "type": "caseCount", "min": 1 },
+    "xp": 0
+  },
+  {
+    "id": "xp_500",
+    "title": "500 XP",
+    "icon": "💡",
+    "description": "Жалпы 500 XP жинадың.",
+    "rule": { "type": "xp", "min": 500 },
+    "xp": 0
+  },
+  {
+    "id": "xp_1000",
+    "title": "1000 XP",
+    "icon": "🏆",
+    "description": "Жалпы 1000 XP жинадың.",
+    "rule": { "type": "xp", "min": 1000 },
+    "xp": 0
+  },
+  {
+    "id": "weekly_hero",
+    "title": "Апта көшбасшысы",
+    "icon": "🥇",
+    "description": "Апталық тапсырманы орындадың (3 ойын 80%+).",
+    "rule": { "type": "weekly", "min": 1 },
+    "xp": 0
+  },
+  {
+    "id": "review_master",
+    "title": "Қайталау шебері",
+    "icon": "🔁",
+    "description": "Қайталау жүйесінде 10 сұрақты толық меңгердің.",
+    "rule": { "type": "reviewGraduated", "min": 10 },
+    "xp": 0
+  },
+  {
+    "id": "diagnostic_done",
+    "title": "Өз жолыңды таптың",
+    "icon": "🧭",
+    "description": "Кіру диагностикалық тестін тапсырдың.",
+    "rule": { "type": "diagnostic", "min": 1 },
+    "xp": 0
+  },
+  {
+    "id": "duel_win",
+    "title": "Дуэль жеңімпазы",
+    "icon": "⚔️",
+    "description": "Достарыңмен болған дуэльде жеңдің.",
+    "rule": { "type": "duelWins", "min": 1 },
+    "xp": 0
+  },
+  {
+    "id": "contest_enter",
+    "title": "Шешендікке қадам",
+    "icon": "🎤",
+    "description": "Апталық шешендік жарысқа қатыстың.",
+    "rule": { "type": "contest", "min": 1 },
+    "xp": 0
+  }
+]

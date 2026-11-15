@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Достарыңды «Шешен сөз» платформасына шақыр. Шақырылған дос үшін екеуіңе де XP беріледі.">
+  <meta name="theme-color" content="#0f2a52">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="kk_KZ">
+  <meta property="og:title" content="Достарды шақыру — Шешен сөз">
+  <meta property="og:image" content="https://zhaik.xyz/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Достарды шақыру — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="styles/a11y.css">
+  <link rel="stylesheet" href="styles/growth.css">
+  <script src="scripts/auth-guard.js"></script>
+</head>
+<body>
+  <nav id="siteNav" aria-label="Негізгі мәзір">
+    <a class="logo" href="index.html" aria-label="Шешен сөз — басты бет"><span>Шешен сөз</span></a>
+    <div id="lk"><div class="lk-links"><a href="index.html" data-nav="index.html">Басты бет</a><a href="feedback.html" data-nav="feedback.html">Кері байланыс</a></div></div>
+  </nav>
+  <main class="growth-shell">
+    <header class="growth-hero">
+      <span class="dashboard-kicker">ДОСТАРДЫ ШАҚЫРУ</span>
+      <h1>Бірге үйрену қызық</h1>
+      <p class="growth-lead">Сілтемеңізді досыңызға жіберіңіз. Ол тіркелгенде сізге <strong>50 XP</strong>, оған <strong>20 XP</strong> беріледі.</p>
+    </header>
+
+    <section class="growth-panel">
+      <div class="invite-code-card">
+        <span class="dashboard-kicker">СІЛТЕМЕҢІЗ</span>
+        <div class="invite-row">
+          <input id="inviteLink" type="text" readonly aria-label="Шақыру сілтемесі">
+          <button class="invite-copy" id="copyInvite" type="button">Көшіру</button>
+        </div>
+        <p class="invite-code">Код: <code id="inviteCode">—</code></p>
+      </div>
+
+      <div class="invite-stats" id="inviteStats">
+        <div><span>Шақырылғандар</span><strong id="invitedTotal">0</strong></div>
+        <div><span>Бүгін</span><strong id="invitedToday">0</strong></div>
+        <div><span>Жиналған XP</span><strong id="earnedXp">0</strong></div>
+      </div>
+
+      <p id="inviteMessage" class="login-message" role="status" aria-live="polite"></p>
+      <p class="growth-privacy">Теріс пайдалануға қарсы шектеу: күніне 5, жалпы 50 шақыру. Өзін шақыруға болмайды.</p>
+
+      <div class="invite-share">
+        <button class="btn o" id="shareTelegram" type="button">Telegram-ға жіберу</button>
+        <button class="btn o" id="shareWhatsapp" type="button">WhatsApp-қа жіберу</button>
+        <button class="btn o" id="shareNative" type="button" hidden>Бөлісу…</button>
+      </div>
+    </section>
+
+    <section class="growth-panel">
+      <h2 class="growth-title">Шақырған достарым</h2>
+      <ul id="invitedList" class="invited-list"><li class="fb">Әзірге ешкім шақырылмаған.</li></ul>
+    </section>
+  </main>
+  <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
+  <script src="scripts/user-state.js" defer></script>
+  <script src="scripts/nav.js" defer></script>
+  <script src="scripts/growth.js" defer></script>
+<script src="scripts/i18n.js" defer></script>
+<script src="scripts/a11y.js" defer></script>
+<script src="scripts/ux.js" defer></script>
+</body>
+</html>

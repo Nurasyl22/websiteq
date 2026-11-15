@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Апталық шешендік жарыс: 1 минуттық сөз мәтінін жаз, AI құрылым, дәлел және тіл байлығы бойынша бағалайды.">
+  <meta name="theme-color" content="#0f2a52">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="kk_KZ">
+  <meta property="og:title" content="Шешендік жарыс — Шешен сөз">
+  <meta property="og:image" content="https://zhaik.xyz/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Шешендік жарыс — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="styles/a11y.css">
+  <link rel="stylesheet" href="styles/game.css">
+  <script src="scripts/auth-guard.js"></script>
+</head>
+<body>
+  <nav id="siteNav" aria-label="Негізгі мәзір">
+    <a class="logo" href="index.html" aria-label="Шешен сөз — басты бет"><span>Шешен сөз</span></a>
+    <div id="lk"><div class="lk-links"><a href="index.html" data-nav="index.html">Басты бет</a><a href="ai.html" data-nav="ai.html">Шешен AI</a><a href="badges.html" data-nav="badges.html">Жетістіктер</a></div></div>
+  </nav>
+  <main class="game-page">
+    <header class="game-hero">
+      <span class="dashboard-kicker">ШЕШЕНДІК ЖАРЫС</span>
+      <h1>1 минуттық сөз</h1>
+      <p class="game-lead">Тақырып таңдап, 120–3000 таңба аралығында сөз мәтінін жаз. AI оны құрылым, дәлел және тіл байлығы бойынша бағалайды. Аптасына бір мәтін.</p>
+      <p class="learn-counter">Апта: <strong id="contestWeek">—</strong></p>
+    </header>
+
+    <section class="game-panel">
+      <form id="contestForm" class="contest-form" novalidate>
+        <label for="contestTopic">Тақырып</label>
+        <select id="contestTopic"><option value="">Тақырып таңдау (міндетті емес)</option></select>
+        <label for="contestText">Сөз мәтіні</label>
+        <textarea id="contestText" rows="8" placeholder="Кіріспе → дәлел → қорытынды құрылымын ұстаныңыз. Нақты мысал мен тарихи дерек қосыңыз." aria-describedby="contestCounter" required></textarea>
+        <div class="contest-meta"><span id="contestCounter">0 таңба · 0 сөз</span><span>Ең аз 120, ең көп 3000 таңба</span></div>
+        <button class="btn" type="submit">AI-ға бағалату</button>
+        <p id="contestMessage" class="login-message" role="status" aria-live="polite"></p>
+      </form>
+      <div id="contestResult" class="contest-result" hidden></div>
+    </section>
+
+    <section class="game-panel">
+      <h2 class="learn-section-title">Осы аптаның үздіктері</h2>
+      <table class="league-table">
+        <thead><tr><th>#</th><th>Оқушы</th><th class="league-xp">Ұпай</th></tr></thead>
+        <tbody id="contestTop"><tr><td colspan="3" class="fb">Жүктеліп жатыр…</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+  <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
+  <script src="scripts/user-state.js" defer></script>
+  <script src="scripts/nav.js" defer></script>
+  <script src="scripts/game.js" defer></script>
+<script src="scripts/i18n.js" defer></script>
+<script src="scripts/a11y.js" defer></script>
+<script src="scripts/ux.js" defer></script>
+</body>
+</html>

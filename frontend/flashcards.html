@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Тұлғалар мен шешендік терминдерді флэшкарталар арқылы жатта. «Білемін / білмеймін» белгісі қайталау жүйесіне қосылады.">
+  <meta name="theme-color" content="#0f2a52">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="kk_KZ">
+  <meta property="og:title" content="Флэшкарталар — Шешен сөз">
+  <meta property="og:image" content="https://zhaik.xyz/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Флэшкарталар — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="styles/a11y.css">
+  <link rel="stylesheet" href="styles/learning.css">
+  <script src="scripts/auth-guard.js"></script>
+</head>
+<body>
+  <nav id="siteNav" aria-label="Негізгі мәзір">
+    <a class="logo" href="index.html" aria-label="Шешен сөз — басты бет"><span>Шешен сөз</span></a>
+    <div id="lk"><div class="lk-links"><a href="index.html" data-nav="index.html">Басты бет</a><a href="tulga.html" data-nav="tulga.html">Тұлғалар</a><a href="oyin.html" data-nav="oyin.html">Ойын</a></div></div>
+  </nav>
+  <main class="learn-page">
+    <header class="learn-hero">
+      <span class="dashboard-kicker">ФЛЭШКАРТАЛАР</span>
+      <h1>Тұлғалар мен терминдер</h1>
+      <p class="learn-lead">Картаны басып, жауабын көр. «Білмеймін» деген карта қайталау жүйесіне автоматты түрде қосылады.</p>
+      <div class="learn-toolbar">
+        <label class="learn-select"><span>Сүзгі</span>
+          <select id="flashcardFilter">
+            <option value="all">Барлық карта</option>
+            <option value="new">Тек қаралмаған</option>
+            <option value="unknown">Тек білмейтіндер</option>
+          </select>
+        </label>
+        <span id="flashcardSummary" class="learn-counter"></span>
+      </div>
+      <div class="learn-progress"><div class="learn-progress-track"><span id="flashcardProgress" style="width:0%"></span></div><span id="flashcardCounter" class="learn-counter"></span></div>
+    </header>
+    <section class="learn-panel"><div id="flashcardHost"><p class="fb">Жүктеліп жатыр…</p></div></section>
+    <section class="learn-links">
+      <a class="learn-link-card" href="review.html"><span aria-hidden="true">🔁</span><strong>Қайталау</strong><small>Бүгінгі сұрақтар</small></a>
+      <a class="learn-link-card" href="diagnostic.html"><span aria-hidden="true">🧭</span><strong>Диагностика</strong><small>Әлсіз тақырыптар</small></a>
+    </section>
+  </main>
+  <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
+  <script src="scripts/user-state.js" defer></script>
+  <script src="scripts/nav.js" defer></script>
+  <script src="scripts/learning-plus.js" defer></script>
+<script src="scripts/i18n.js" defer></script>
+<script src="scripts/a11y.js" defer></script>
+<script src="scripts/ux.js" defer></script>
+</body>
+</html>

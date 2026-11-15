@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const list = document.querySelector('#completedList');
   if (!list) return;
   const iconFor = kind => ({ daily: '🌞', quiz: '🎯', mini: '🧩', case: '⚖️' }[kind] || '✅');

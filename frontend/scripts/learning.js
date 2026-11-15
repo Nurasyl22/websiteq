@@ -61,8 +61,103 @@ if(atlas){
 }
 
 // Қазақша дауыспен оқу: қолжетімді дауысаас эрэгтэй нэртэйг нь сонгож, pitch-ийг намсгана.
+// ── Аудио: дәйексөздерді оқу (Web Speech, kk-KZ) ─────────────────────
+// Жақсартылды: жылдамдықты реттеу (0.6×–1.4×), қайта ойнату, дауыс жоқ болса
+// түсінікті хабарлама, оқылып жатқанда тоқтату, prefers-reduced-motion.
 const maleHints=/\b(male|man|david|mark|alex|daniel|george|james|daulet|nurlan|askar|erlan|erkek)\b/i;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-speak]');if(!b)return;if(!('speechSynthesis'in window)){b.textContent='Бұл браузерде дыбыстау жоқ';return}if(b.dataset.speaking==='true'){speechSynthesis.cancel();b.dataset.speaking='false';b.textContent='🔊 Тыңдау';return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(b.dataset.speak);u.lang='kk-KZ';u.pitch=.72;u.rate=.92;const voices=speechSynthesis.getVoices(),kk=voices.filter(v=>v.lang.toLowerCase().startsWith('kk'));const voice=kk.find(v=>maleHints.test(v.name))||kk[0];if(voice)u.voice=voice;u.onstart=()=>{b.dataset.speaking='true';b.textContent='⏹ Тоқтату'};u.onend=()=>{b.dataset.speaking='false';b.textContent='🔊 Тыңдау'};u.onerror=()=>{b.dataset.speaking='false';b.textContent='Қайта тыңдау'};b.textContent='🔊 Оқылуда…';speechSynthesis.speak(u)});
+const SPEECH_RATE_KEY='sheshenSpeechRate';
+const speechAvailable=()=>typeof window!=='undefined'&&'speechSynthesis'in window;
+const speechRate=()=>{try{const value=Number(localStorage.getItem(SPEECH_RATE_KEY));return Number.isFinite(value)&&value>=0.6&&value<=1.4?value:0.92}catch{return 0.92}};
+const saveSpeechRate=value=>{try{localStorage.setItem(SPEECH_RATE_KEY,String(value))}catch{/* localStorage жоқ */}};
+const pickKkVoice=()=>{
+  if(!speechAvailable())return null;
+  const voices=speechSynthesis.getVoices();
+  const kk=voices.filter(voice=>voice.lang.toLowerCase().startsWith('kk'));
+  return kk.find(voice=>maleHints.test(voice.name))||kk[0]||null;
+};
+let lastSpokenText='';
+let lastSpokenButton=null;
+
+function speakText(text,button){
+  if(!speechAvailable()){if(button)button.textContent='Дыбыстау қолжетімсіз';return}
+  if(!text||!text.trim())return;
+  // Оқылып жатқан болса — тоқтатамыз.
+  if(button&&button.dataset.speaking==='true'){
+    speechSynthesis.cancel();
+    button.dataset.speaking='false';
+    button.textContent='🔊 Тыңдау';
+    return;
+  }
+  speechSynthesis.cancel();
+  lastSpokenText=text;
+  lastSpokenButton=button||lastSpokenButton;
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang='kk-KZ';
+  utterance.pitch=.82;
+  utterance.rate=speechRate();
+  const voice=pickKkVoice();
+  if(voice)utterance.voice=voice;
+  const reset=()=>{if(button){button.dataset.speaking='false';button.textContent='🔊 Тыңдау'}};
+  utterance.onstart=()=>{if(button){button.dataset.speaking='true';button.textContent='⏹ Тоқтату'}};
+  utterance.onend=reset;
+  utterance.onerror=event=>{
+    reset();
+    // 'not-allowed' / 'synthesis-unavailable' — пайдаланушыға түсінікті айтамыз.
+    if(button){
+      button.textContent=event.error==='not-allowed'?'Рұқсат жоқ':'Қайта тыңдау';
+      button.title=voice?'':'Қазақша дауыс табылмады — жақын тілде оқылады';
+    }
+  };
+  if(!voice&&button)button.title='Қазақша дауыс табылмады. Браузер баптауынан kk-KZ дауысын қосыңыз.';
+  if(button)button.textContent='🔊 Оқылуда…';
+  speechSynthesis.speak(utterance);
+}
+
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-speak]');
+  if(!button)return;
+  event.preventDefault();
+  speakText(button.dataset.speak,button);
+});
+
+// Аудио параметрлері панелі (жылдамдық + қайта ойнату + күй хабары).
+const speechPanel=document.getElementById('speechControls');
+if(speechPanel){
+  const rateInput=document.getElementById('speechRate');
+  const rateLabel=document.getElementById('speechRateLabel');
+  const statusEl=document.getElementById('speechStatus');
+  const replayButton=document.getElementById('speechReplay');
+  const paint=()=>{
+    if(!speechAvailable()){
+      if(statusEl)statusEl.textContent='Бұл браузерде дауыстау мүмкіндігі жоқ. Дәйексөзді өзіңіз дауыстап оқып көріңіз.';
+      if(replayButton)replayButton.disabled=true;
+      if(rateInput)rateInput.disabled=true;
+      return;
+    }
+    const voice=pickKkVoice();
+    if(statusEl){
+      statusEl.textContent=voice
+        ? `Оқитын дауыс: ${voice.name} (${voice.lang})`
+        : 'Қазақша (kk-KZ) дауыс табылмады. Браузер немесе жүйе баптауынан қазақ тіліндегі дауыс қосыңыз — әзірге жақын тілде оқылады.';
+    }
+    if(rateInput)rateInput.value=String(speechRate());
+    if(rateLabel)rateLabel.textContent=`${speechRate().toFixed(1)}×`;
+  };
+  paint();
+  if(speechAvailable())speechSynthesis.onvoiceschanged=paint;
+  rateInput?.addEventListener('input',()=>{
+    const value=Math.min(1.4,Math.max(0.6,Number(rateInput.value)||0.92));
+    saveSpeechRate(value);
+    if(rateLabel)rateLabel.textContent=`${value.toFixed(1)}×`;
+  });
+  replayButton?.addEventListener('click',()=>{
+    if(!lastSpokenText){
+      if(statusEl)statusEl.textContent='Әзірге ештеңе оқылмады. Дәйексөздің қасындағы «Тыңдау» батырмасын басыңыз.';
+      return;
+    }
+    speakText(lastSpokenText,lastSpokenButton);
+  });
+}
 // Профиль бетінде тұлғаға арналған қазақша деректі бейне іздеу сілтемесі
 const profileName=document.querySelector('.profile-hero h1');
 if(profileName){

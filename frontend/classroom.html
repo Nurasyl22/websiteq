@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Мұғалім кабинеті: сынып құру, тапсырма беру, оқушы үлгерімін бақылау және CSV экспорт.">
+  <meta name="theme-color" content="#0f2a52">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="kk_KZ">
+  <meta property="og:title" content="Мұғалім кабинеті — Шешен сөз">
+  <meta property="og:image" content="https://zhaik.xyz/icons/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="robots" content="noindex">
+  <title>Мұғалім кабинеті — Шешен сөз</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/styles.css">
+  <link rel="stylesheet" href="styles/a11y.css">
+  <link rel="stylesheet" href="styles/classroom.css">
+  <script src="scripts/auth-guard.js"></script>
+</head>
+<body class="teacher-page">
+  <nav id="siteNav" aria-label="Негізгі мәзір">
+    <a class="logo" href="index.html" aria-label="Шешен сөз — басты бет"><span>Шешен сөз</span></a>
+    <div id="lk"><div class="lk-links"><a href="index.html" data-nav="index.html">Басты бет</a><a href="league.html" data-nav="league.html">Лига</a></div></div>
+  </nav>
+
+  <main class="teacher-shell">
+    <header class="teacher-hero">
+      <span class="dashboard-kicker">МҰҒАЛІМ КАБИНЕТІ</span>
+      <h1>Сыныптарым</h1>
+      <p class="teacher-lead">Сынып құрып, оқушыларды код арқылы қосыңыз. Тапсырма беріп, үлгерімді бақылаңыз. Сіз тек өз сыныбыңыздың деректерін көресіз.</p>
+      <p id="roleHint" class="teacher-role" role="status" aria-live="polite"></p>
+    </header>
+
+    <section class="teacher-panel">
+      <h2 class="teacher-section-title">Жаңа сынып</h2>
+      <form id="classForm" class="teacher-form" novalidate>
+        <label>Сынып атауы <input id="className" type="text" maxlength="80" placeholder="Мысалы: 8 «Ә» сыныбы" required></label>
+        <label>Мектеп (міндетті емес) <input id="classSchool" type="text" maxlength="120" placeholder="Мектеп атауы"></label>
+        <button class="btn" type="submit">Сынып құру</button>
+      </form>
+      <p id="classMessage" class="login-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="teacher-panel">
+      <h2 class="teacher-section-title">Менің сыныптарым</h2>
+      <div id="classList" class="class-list"><p class="fb">Жүктеліп жатыр…</p></div>
+    </section>
+
+    <section class="teacher-panel" id="classDetail" hidden>
+      <header class="class-detail-head">
+        <div><h2 class="teacher-section-title" id="classDetailName">—</h2><p class="teacher-join">Қосу коды: <code id="classJoinCode">—</code> <button class="teacher-copy" id="copyJoinCode" type="button">Көшіру</button></p></div>
+        <div class="teacher-actions">
+          <a class="btn o" id="exportCsv" href="#">CSV жүктеу</a>
+          <a class="btn o" id="classLeague" href="#">Лиганы көру</a>
+        </div>
+      </header>
+
+      <div class="teacher-stats" id="classStats"></div>
+
+      <h3 class="teacher-subtitle">Оқушылар</h3>
+      <div class="teacher-table-wrap">
+        <table class="teacher-table">
+          <thead><tr><th>Аты-жөні</th><th>XP</th><th>Квиз</th><th>Үздік</th><th>Streak</th><th>Апталық XP</th><th>Соңғы белсенділік</th><th></th></tr></thead>
+          <tbody id="rosterBody"><tr><td colspan="8" class="fb">Жүктеліп жатыр…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="teacher-privacy">🔒 Мұғалім тек аты-жөнін, XP-ін, квиз санын, үздік ұпайын, streak-ін және әлсіз тақырыптарын көреді. Gmail, туған күні және жеке чаттар көрінбейді.</p>
+
+      <h3 class="teacher-subtitle">Әлсіз тақырыптар</h3>
+      <div id="weakTopics" class="weak-topics"></div>
+
+      <h3 class="teacher-subtitle">Тапсырма беру</h3>
+      <form id="assignmentForm" class="teacher-form assignment-form" novalidate>
+        <label>Түрі
+          <select id="assignmentKind">
+            <option value="quiz">Квиз</option>
+            <option value="person">Тұлға оқу</option>
+            <option value="debate">Дау кейсі</option>
+            <option value="flashcards">Флэшкарталар</option>
+          </select>
+        </label>
+        <label>Атауы <input id="assignmentTitle" type="text" maxlength="120" placeholder="Мысалы: Төле би туралы квиз" required></label>
+        <label>Нысан (міндетті емес) <input id="assignmentTarget" type="text" maxlength="80" placeholder="tole-bi немесе case-at"></label>
+        <label>Мерзімі <input id="assignmentDue" type="date"></label>
+        <label class="assignment-wide">Нұсқаулық <textarea id="assignmentInstructions" rows="3" maxlength="1000" placeholder="Оқушыға арналған қысқа нұсқаулық"></textarea></label>
+        <button class="btn" type="submit">Тапсырма беру</button>
+      </form>
+      <p id="assignmentMessage" class="login-message" role="status" aria-live="polite"></p>
+
+      <h3 class="teacher-subtitle">Берілген тапсырмалар</h3>
+      <div id="assignmentList" class="assignment-list"><p class="fb">Тапсырма жоқ.</p></div>
+    </section>
+  </main>
+  <footer>Қазақтың шешендік сөздері — мектеп жобасы</footer>
+  <script src="scripts/user-state.js" defer></script>
+  <script src="scripts/nav.js" defer></script>
+  <script src="scripts/classroom.js" defer></script>
+<script src="scripts/i18n.js" defer></script>
+<script src="scripts/a11y.js" defer></script>
+<script src="scripts/ux.js" defer></script>
+</body>
+</html>
