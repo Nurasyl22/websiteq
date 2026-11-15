@@ -46,3 +46,19 @@ API:
 - `POST /api/auth/logout` — сессия cookie-ін өшіреді.
 
 Бұл жоба парольді email-ға жіберіп қалпына келтірмейді. Қалпына келтіруде Google аккаунтының иесі екеніңізді қайта дәлелдейсіз.
+
+## Telegram бот
+
+Бот күн сайын шешендік сөз жібереді, мини-квиз бен дау кейстерін ұсынады,
+тұлғаларды іздейді және Шешен AI-ға сұрақ қабылдайды. XP мен күн қатары
+сайтпен бірге есептеледі.
+
+```powershell
+# .env ішіне: TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME, TELEGRAM_WEBHOOK_SECRET
+
+node telegram-bot.js set-webhook https://zhaik.xyz   # домен бар болса
+npm run bot                                          # домен жоқ болса (long polling)
+npm run smoke:telegram                               # Telegram-сыз сквозной тест
+```
+
+Толық нұсқаулық: [TELEGRAM.md](TELEGRAM.md).

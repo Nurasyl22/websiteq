@@ -7,6 +7,12 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "bot": "node telegram-bot.js poll",
+    "bot:webhook": "node telegram-bot.js set-webhook",
+    "bot:info": "node telegram-bot.js info",
+    "smoke:telegram": "node tools/smoke-telegram.js",
+    "smoke:relay": "node tools/smoke-relay.js",
+    "smoke:bot": "node tools/fake-bot-api.js",
     "migrate": "node migrate.js",
     "migrate:status": "node migrate.js --status",
     "migrate:data": "node migrate-json-to-postgres.js",

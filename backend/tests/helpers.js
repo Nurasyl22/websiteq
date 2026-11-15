@@ -32,7 +32,7 @@ export async function freePort() {
  * Серверді іске қосады.
  * @returns {{base, dir, stop, env}}
  */
-export async function startServer({ users = {}, content = null } = {}) {
+export async function startServer({ users = {}, content = null, extraEnv = {} } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), 'sheshen-test-'));
   const dataDir = path.join(dir, 'data');
   await mkdir(dataDir, { recursive: true });
@@ -46,6 +46,7 @@ export async function startServer({ users = {}, content = null } = {}) {
 
   const port = await freePort();
   const envFile = path.join(dir, '.env');
+  const extraLines = Object.entries(extraEnv).map(([key, value]) => `${key}=${value}`);
   await writeFile(envFile, [
     `PORT=${port}`,
     'HOST=127.0.0.1',
@@ -56,7 +57,8 @@ export async function startServer({ users = {}, content = null } = {}) {
     'ADMIN_EMAILS=admin@example.com',
     'DATABASE_URL=',
     'NODE_ENV=test',
-    'LOG_LEVEL=error'
+    'LOG_LEVEL=error',
+    ...extraLines
   ].join('\n'));
 
   const env = {
@@ -68,6 +70,11 @@ export async function startServer({ users = {}, content = null } = {}) {
     LOG_LEVEL: 'error',
     PORT: String(port)
   };
+  // Тесттер нақты Telegram-ға ЕШҚАШАН жазбауы керек: ата-ана үдерістің
+  // айнымалыларында қалған токенді өшіреміз (мән тек extraEnv арқылы келеді).
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('TELEGRAM_') && !(key in extraEnv)) delete env[key];
+  }
 
   const child = spawn(process.execPath, [SERVER], { cwd: BACKEND, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';

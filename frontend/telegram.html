@@ -38,8 +38,8 @@
         <div id="telegramLinked" class="telegram-linked" hidden>
           <p class="telegram-status"><span aria-hidden="true">✓</span> Telegram байланысқан: <strong id="telegramUsername">—</strong></p>
           <div class="telegram-prefs">
-            <label><input id="prefDailyWord" type="checkbox" checked> Күн сөзін жіберу</label>
-            <label><input id="prefReminders" type="checkbox" checked> Күн тапсырмасын еске салу</label>
+            <label><input id="prefDailyWord" type="checkbox" checked> Күн сөзін жіберу (әр күні 09:00)</label>
+            <label><input id="prefReminders" type="checkbox" checked> Күн тапсырмасын еске салу (19:00)</label>
           </div>
           <button class="btn o" id="telegramUnlink" type="button">Байланысты өшіру</button>
         </div>
@@ -55,6 +55,18 @@
         </div>
       </div>
       <p id="telegramMessage" class="login-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="growth-panel">
+      <h2 class="growth-title">Ботта не бар?</h2>
+      <ul class="growth-list">
+        <li><code>/word</code> — бүгінгі күн сөзі;</li>
+        <li><code>/quiz</code> — 5 сұрақты мини-квиз (күніне бір рет, әр дұрыс жауапқа 5 XP);</li>
+        <li><code>/case</code> — «Би рөлінде» дау кейсі;</li>
+        <li><code>/person</code> — 50 тұлға туралы іздеу;</li>
+        <li><code>/progress</code> — дәреже, XP және күн қатары;</li>
+        <li><code>/ai</code> — Шешен AI-ға сұрақ.</li>
+      </ul>
     </section>
 
     <section class="growth-panel">

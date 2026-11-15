@@ -156,6 +156,29 @@
       } catch (error) { setMessage(error.message, true); }
     });
 
+    // Хабарлама баптаулары: өзгеріс бірден серверге жазылады.
+    const savePrefs = async (patch, checkbox) => {
+      if (checkbox) checkbox.disabled = true;
+      try {
+        const data = await api('/api/auth/telegram', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch)
+        });
+        if ($('prefDailyWord')) $('prefDailyWord').checked = data.dailyWord !== false;
+        if ($('prefReminders')) $('prefReminders').checked = data.reminders !== false;
+        setMessage('Баптау сақталды.');
+      } catch (error) {
+        // Сақтау сәтсіз болса, күйді серверден қайта аламыз.
+        loadState();
+        setMessage(error.message, true);
+      } finally {
+        if (checkbox) checkbox.disabled = false;
+      }
+    };
+    $('prefDailyWord')?.addEventListener('change', event => savePrefs({ dailyWord: event.target.checked }, event.target));
+    $('prefReminders')?.addEventListener('change', event => savePrefs({ reminders: event.target.checked }, event.target));
+
     loadState();
   }
 })();
