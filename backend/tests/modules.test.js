@@ -8,6 +8,7 @@ import { limited, resetLimiter, sweepLimiter } from '../src/middleware/rate-limi
 import { CSP, sameOrigin, securityHeaders } from '../src/middleware/security.js';
 import { createSessionTools } from '../src/middleware/session.js';
 import { DAILY_XP_CAP, REVIEW_INTERVALS } from '../src/config/constants.js';
+import { validateEnv } from '../src/config/env.js';
 
 describe('Прогресс ережелері', () => {
   test('бос прогресс дұрыс құрылымда', () => {
@@ -177,6 +178,70 @@ describe('Rate limit', () => {
     resetLimiter();
     limited('x', 'y', 5, 10);
     assert.equal(sweepLimiter(Date.now() + 100), 1);
+  });
+});
+
+describe('Орта айнымалыларын тексеру', () => {
+  const full = {
+    DATABASE_URL: 'postgresql://u:p@host/db?sslmode=require',
+    COOKIE_SECRET: 'a'.repeat(40),
+    GOOGLE_CLIENT_ID: '123-abc.apps.googleusercontent.com',
+    PUBLIC_ORIGIN: 'https://zhaik.xyz'
+  };
+
+  test('бәрі дұрыс болса ok', () => {
+    const report = validateEnv(full, { production: true });
+    assert.equal(report.ok, true);
+    assert.deepEqual(report.missing, []);
+    assert.deepEqual(report.invalid, []);
+  });
+
+  test('өндірісте жетіспейтін атауларды санамалайды', () => {
+    const report = validateEnv({}, { production: true });
+    assert.equal(report.ok, false);
+    assert.deepEqual(report.missing.sort(), ['COOKIE_SECRET', 'DATABASE_URL', 'GOOGLE_CLIENT_ID', 'PUBLIC_ORIGIN']);
+  });
+
+  test('әзірлеуде жетіспеушілік — тек ескерту', () => {
+    const report = validateEnv({}, { production: false });
+    assert.equal(report.ok, true);
+    assert.ok(report.warnings.length > 0);
+  });
+
+  test('қысқа COOKIE_SECRET өндірісте қате', () => {
+    const report = validateEnv({ ...full, COOKIE_SECRET: 'short' }, { production: true });
+    assert.equal(report.ok, false);
+    assert.ok(report.invalid.some(item => item.key === 'COOKIE_SECRET'));
+  });
+
+  test('postgres емес DATABASE_URL қате', () => {
+    const report = validateEnv({ ...full, DATABASE_URL: 'mysql://bad' }, { production: true });
+    assert.equal(report.ok, false);
+    assert.ok(report.invalid.some(item => item.key === 'DATABASE_URL'));
+  });
+
+  test('хабарламада құпия мәндер жоқ', () => {
+    const report = validateEnv({ ...full, COOKIE_SECRET: 'short' }, { production: true });
+    const text = JSON.stringify(report);
+    assert.equal(text.includes(full.DATABASE_URL), false);
+    assert.equal(text.includes('short'), false);
+  });
+
+  test('өндірісте localhost PUBLIC_ORIGIN қате', () => {
+    const report = validateEnv({ ...full, PUBLIC_ORIGIN: 'http://localhost:3000' }, { production: true });
+    assert.equal(report.ok, false);
+    assert.ok(report.invalid.some(item => item.key === 'PUBLIC_ORIGIN'));
+  });
+
+  test('әзірлеуде localhost PUBLIC_ORIGIN қабылданады', () => {
+    const report = validateEnv({ ...full, PUBLIC_ORIGIN: 'http://localhost:3000' }, { production: false });
+    assert.equal(report.ok, true);
+  });
+
+  test('COOKIE_SECURE=false тек ескерту', () => {
+    const report = validateEnv({ ...full, COOKIE_SECURE: 'false' }, { production: true });
+    assert.equal(report.ok, true);
+    assert.ok(report.warnings.some(item => item.includes('COOKIE_SECURE')));
   });
 });
 

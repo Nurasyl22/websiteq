@@ -64,4 +64,58 @@ export function buildConfig(env = process.env, backendRoot = BACKEND_ROOT) {
   };
 }
 
+// ── Өндіріс қауіпсіздігі: қажетті айнымалыларды тексеру ──
+// Хостингте (Render) құпиялар .env файлынан ЕМЕС, Environment бөлімінен келеді.
+// Бұл тізім — сервер іске қосылуы үшін міндетті минимум.
+export const PRODUCTION_REQUIRED = ['DATABASE_URL', 'COOKIE_SECRET', 'PUBLIC_ORIGIN', 'GOOGLE_CLIENT_ID'];
+
+/**
+ * Орта айнымалыларын тексереді. Мәндерді ЖАРИЯЛАМАЙДЫ — тек атауларын қайтарады.
+ * @returns {{ok: boolean, missing: string[], invalid: {key: string, reason: string}[], warnings: string[]}}
+ */
+export function validateEnv(env = process.env, { production = false } = {}) {
+  const missing = [];
+  const invalid = [];
+  const warnings = [];
+  const has = key => String(env[key] ?? '').trim().length > 0;
+
+  if (!has('COOKIE_SECRET')) {
+    (production ? missing : warnings).push('COOKIE_SECRET');
+  } else if (String(env.COOKIE_SECRET).length < 32) {
+    // Сессия қолтаңбасы осы мәнге сүйенеді: қысқа болса, кіру жұмыс істемейді.
+    if (production) invalid.push({ key: 'COOKIE_SECRET', reason: 'кемінде 32 таңба болуы керек' });
+    else warnings.push('COOKIE_SECRET');
+  }
+
+  if (!has('DATABASE_URL')) {
+    (production ? missing : warnings).push('DATABASE_URL');
+  } else if (!/^postgres(ql)?:\/\//i.test(String(env.DATABASE_URL))) {
+    invalid.push({ key: 'DATABASE_URL', reason: 'postgresql:// немесе postgres:// болуы керек' });
+  }
+
+  if (!has('GOOGLE_CLIENT_ID')) {
+    (production ? missing : warnings).push('GOOGLE_CLIENT_ID');
+  }
+
+  if (!has('PUBLIC_ORIGIN')) {
+    if (production) missing.push('PUBLIC_ORIGIN');
+  } else {
+    const origin = String(env.PUBLIC_ORIGIN);
+    if (!/^https?:\/\//i.test(origin)) {
+      invalid.push({ key: 'PUBLIC_ORIGIN', reason: 'http:// немесе https:// болуы керек' });
+    } else if (production && /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(origin)) {
+      // Жергілікті .env көшірілсе, CSRF тексерісі нақты доменді қабылдамайды
+      // және шақыру сілтемелері/localhost-қа бағытталады.
+      invalid.push({ key: 'PUBLIC_ORIGIN', reason: 'өндірісте нақты домен болуы керек (localhost емес)' });
+    }
+  }
+
+  // HTTPS сайтында Secure жоқ cookie браузерде қабылданбауы мүмкін.
+  if (production && env.COOKIE_SECURE !== undefined && String(env.COOKIE_SECURE).toLowerCase() === 'false') {
+    warnings.push('COOKIE_SECURE=false (өндірісте true болуы керек)');
+  }
+
+  return { ok: missing.length === 0 && invalid.length === 0, missing, invalid, warnings };
+}
+
 export { BACKEND_ROOT };

@@ -34,6 +34,7 @@ import { createRoom, getRoom, joinRoom, startRoom, submitAnswer, roomState, subs
 import { randomBytes as randomToken } from 'node:crypto';
 import { grantXp } from './src/models/progress.js';
 import { isoWeek } from './src/models/user.js';
+import { validateEnv } from './src/config/env.js';
 
 const { Pool } = pg;
 
@@ -187,8 +188,27 @@ const pool = DATABASE_URL
     })
   : null;
 
+// Өндірісте (Render) дерекқор міндетті: уақытша файлдық жүйеге үнсіз ауысу
+// деректерді жоғалтады. Бірақ қате хабарламасы нақты не жетіспейтінін айтуы керек.
 if (!pool && (env.RENDER === 'true' || env.RENDER_EXTERNAL_URL)) {
-  throw new Error('DATABASE_URL орнатылмаған. Render Environment бөліміне Neon PostgreSQL адресін қосыңыз.');
+  const report = validateEnv(env, { production: true });
+  const keys = [...report.missing, ...report.invalid.map(item => item.key)];
+  console.error('');
+  console.error('════════════════════════════════════════════════════════════════');
+  console.error('  СЕРВЕР ІСКЕ ҚОСЫЛМАДЫ: қажетті орта айнымалылары жоқ');
+  console.error('════════════════════════════════════════════════════════════════');
+  console.error('');
+  console.error('  Render-де .env файлы оқылмайды. Мәндерді Render Dashboard-тан');
+  console.error('  қосу керек: Service → Environment → Add Environment Variable');
+  console.error('');
+  for (const key of keys) console.error(`    • ${key}`);
+  for (const item of report.invalid) console.error(`    ✗ ${item.key}: ${item.reason}`);
+  console.error('');
+  console.error('  Мәндердің толық тізімі: backend/.env.example');
+  console.error('  Нұсқаулық: backend/README-NEON.md (3-бөлім)');
+  console.error('');
+  console.error('════════════════════════════════════════════════════════════════');
+  process.exit(1);
 }
 
 await mkdir(DATA_DIR, { recursive: true });
