@@ -34,13 +34,70 @@ const EFFORTS = {
 export const EFFORT_LEVELS = Object.keys(EFFORTS);
 const REVIEW_TASK = 'Төменде оқушының сұрағы мен алдыңғы жауап берілген. Жауапты мұқият тексер: фактілік қателер, логикадағы олқылықтар, толық ашылмаған тұстар, тіл қателері бар ма? Барлығын түзетіп, толықтырып, жақсартылған СОҢҒЫ нұсқаны ғана қайтар. Тексеру туралы ештеңе жазба.';
 
-const providers = () => {
+// ── Кастомный (OpenAI-үйлесімді) провайдер ───────────────────────────────
+// AI_BASE_URL + AI_MODEL берілсе, кез келген OpenAI-үйлесімді сервис
+// (өз проксиіңіз, vLLM, Ollama, LM Studio, шлюз) қосылады.
+// AI_API_KEY міндетті емес: жергілікті серверлер кілтсіз жұмыс істейді,
+// сондықтан бос болса Authorization тақырыбы жіберілмейді.
+export const CUSTOM_DEFAULT_NAME = 'Custom';
+
+/** Орта айнымалысын бірнеше ықтимал аттан оқиды (бірінші бос емес мән). */
+function envFirst(env, keys) {
+  for (const key of keys) {
+    const value = String(env[key] ?? '').trim();
+    if (value) return value;
+  }
+  return '';
+}
+
+/**
+ * Base URL-ден chat/completions толық мекенжайын жасайды.
+ * Префикс те, толық жол да қабылданады.
+ */
+export function customChatUrl(baseUrl) {
+  const base = String(baseUrl || '').trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(base)) return '';
+  if (/\/chat\/completions$/i.test(base)) return base;
+  return `${base}/chat/completions`;
+}
+
+/**
+ * Орта айнымалыларынан кастомный провайдер тізімін құрады.
+ * Негізгі атаулар: AI_BASE_URL, AI_API_KEY, AI_MODEL.
+ * @returns {{name: string, url: string, key: string, model: string, kind: string, stream: boolean, custom: boolean}[]}
+ */
+export function resolveCustomProviders(env = process.env) {
+  const baseUrl = envFirst(env, ['AI_BASE_URL', 'CUSTOM_AI_BASE_URL', 'OPENAI_BASE_URL']);
+  const models = envFirst(env, ['AI_MODEL', 'CUSTOM_AI_MODEL', 'AI_MODELS'])
+    .split(',')
+    .map(model => model.trim())
+    .filter(Boolean);
+  // Base URL бар, бірақ модель жоқ — үнсіз іске қосылмайды, себебі
+  // модель атауынсыз сұрау әр провайдерде әртүрлі қате қайтарады.
+  if (!baseUrl || !models.length) return [];
+  const url = customChatUrl(baseUrl);
+  if (!url) return [];
+  const name = envFirst(env, ['AI_PROVIDER_NAME', 'CUSTOM_AI_NAME']) || CUSTOM_DEFAULT_NAME;
+  const key = envFirst(env, ['AI_API_KEY', 'CUSTOM_AI_API_KEY']);
+  const stream = !['false', '0', 'no', 'off'].includes(String(env.AI_STREAM ?? 'true').toLowerCase());
+  return models.map(model => ({ name, url, key, model, kind: 'openai', stream, custom: true }));
+}
+
+/**
+ * Провайдерлер тізімін кезектілікпен құрады:
+ * кастомный (бар болса) → DeepSeek → OpenRouter.
+ * @param {object} env орта айнымалылары (әдепкі: process.env)
+ */
+export function providerList(env = process.env) {
   const list = [];
 
+  // 0. Кастомный OpenAI-үйлесімді провайдер (бірінші болып қолданылады).
+  list.push(...resolveCustomProviders(env));
+
   // 1. DeepSeek (негізгі провайдер)
-  const deepKey = process.env.DEEPSEEK_API_KEY;
+  const deepKey = env.DEEPSEEK_API_KEY;
   if (deepKey) {
-    const models = String(process.env.DEEPSEEK_MODEL || 'deepseek-chat')
+    const models = String(env.DEEPSEEK_MODEL || 'deepseek-chat')
       .split(',')
       .map(model => model.trim())
       .filter(Boolean);
@@ -50,9 +107,9 @@ const providers = () => {
   }
 
   // 2. OpenRouter (қосалқы)
-  const key = process.env.OPENROUTER_API_KEY;
+  const key = env.OPENROUTER_API_KEY;
   if (key) {
-    const models = String(process.env.OPENROUTER_MODEL || '').split(',').map(m => m.trim()).filter(Boolean);
+    const models = String(env.OPENROUTER_MODEL || '').split(',').map(m => m.trim()).filter(Boolean);
     if (!models.includes('openrouter/free')) models.push('openrouter/free');
     for (const model of models) {
       list.push({ name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', key, model, kind: 'openai' });
@@ -60,7 +117,23 @@ const providers = () => {
   }
 
   return list;
-};
+}
+
+/**
+ * Провайдерге арналған HTTP тақырыптары.
+ * Кастомный провайдерде кілт бос болуы мүмкін (жергілікті сервер) —
+ * онда Authorization тақырыбы мүлде жіберілмейді.
+ */
+export function providerHeaders(provider) {
+  const headers = { 'Content-Type': 'application/json' };
+  const key = String(provider.key || '').trim();
+  if (key) headers.Authorization = `Bearer ${key}`;
+  if (provider.name === 'OpenRouter') {
+    headers['HTTP-Referer'] = process.env.SITE_URL || 'https://zhaik.xyz';
+    headers['X-Title'] = 'Sheshen Soz';
+  }
+  return headers;
+}
 
 async function ask(provider, prompt, task, history = [], cfg = EFFORTS.medium, options = {}) {
   // rawSystem: task мәтіні толық system prompt (RAG контексті қосылған) болса — SYSTEM қайта қосылмайды.
@@ -73,7 +146,7 @@ async function ask(provider, prompt, task, history = [], cfg = EFFORTS.medium, o
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(provider.model)}:generateContent?key=${encodeURIComponent(provider.key)}`;
       response = await fetch(url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: systemContent }] }, contents: [...history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), { role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: cfg.temperature, maxOutputTokens: cfg.maxTokens } }) });
     } else {
-      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}`, ...(provider.name === 'OpenRouter' ? { 'HTTP-Referer': process.env.SITE_URL || 'https://zhaik.xyz', 'X-Title': 'Sheshen Soz' } : {}) }, body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: systemContent }, ...history, { role: 'user', content: prompt }], temperature: cfg.temperature, max_tokens: cfg.maxTokens, ...(provider.name === 'OpenRouter' ? { reasoning: { effort: cfg.reasoning, exclude: true } } : {}) }) });
+      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: providerHeaders(provider), body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: systemContent }, ...history, { role: 'user', content: prompt }], temperature: cfg.temperature, max_tokens: cfg.maxTokens, ...(provider.name === 'OpenRouter' ? { reasoning: { effort: cfg.reasoning, exclude: true } } : {}) }) });
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(`${provider.name} HTTP ${response.status}: ${data?.error?.message || data?.message || 'сұрау орындалмады'}`);
@@ -106,7 +179,7 @@ export function appendSources(answer, sources = []) {
 }
 
 export async function generateAIStream(prompt, task = 'chat', history = [], effort = 'medium', onDelta = () => {}, options = {}) {
-  const list = providers();
+  const list = providerList();
   if (!list.length) throw Object.assign(new Error('Шешен AI қазір қолжетімсіз.'), { status: 503 });
   const level = EFFORTS[effort] ? effort : 'medium';
   const cfg = EFFORTS[level];
@@ -116,13 +189,20 @@ export async function generateAIStream(prompt, task = 'chat', history = [], effo
   const errors = [];
   for (const provider of list) {
     try {
+      // AI_STREAM=false: кастомный провайдер ағынды (SSE) қолдамауы мүмкін.
+      // Бұл жағдайда толық жауап алынып, бір дана ретінде жіберіледі.
+      if (provider.stream === false) {
+        const answer = await ask(provider, prompt, systemContent, memory, cfg, { rawSystem: true });
+        onDelta(answer);
+        return { answer: sanitize(answer), effort: level };
+      }
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), cfg.timeout);
       try {
         const response = await fetch(provider.url, {
           method: 'POST',
           signal: controller.signal,
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + provider.key },
+          headers: providerHeaders(provider),
           body: JSON.stringify({
             model: provider.model,
             messages: [{ role: 'system', content: systemContent }, ...memory, { role: 'user', content: prompt }],
@@ -166,7 +246,7 @@ export async function generateAIStream(prompt, task = 'chat', history = [], effo
 }
 
 export async function generateAI(prompt, task = 'chat', history = [], effort = 'medium', options = {}) {
-  const list = providers();
+  const list = providerList();
   if (!list.length) {
     console.error('[AI] провайдер кілті орнатылмаған');
     throw Object.assign(new Error('Шешен AI қазір қолжетімсіз. Біраздан кейін қайталап көріңіз.'), { status: 503 });
@@ -195,7 +275,18 @@ export async function generateAI(prompt, task = 'chat', history = [], effort = '
 }
 
 export function aiProviderStatus() {
-  return providers().map(({ name, model }) => ({ name, model, configured: true }));
+  return providerList().map(({ name, model, url, custom }) => ({
+    name,
+    model,
+    configured: true,
+    // Кастомный провайдерді әкімші панелінде ажырату үшін (кілт мәні ешқашан қайтарылмайды).
+    ...(custom ? { custom: true, host: safeHost(url) } : {})
+  }));
+}
+
+/** URL-ден тек хостты қайтарады (кілт/жол жарияланбайды). */
+function safeHost(url) {
+  try { return new URL(url).host; } catch { return ''; }
 }
 
 // Questions about the assistant itself (model, vendor, API, prompt) get a fixed answer; the model is never asked.

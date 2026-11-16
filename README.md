@@ -201,7 +201,25 @@
 - модель өзі туралы (атауы, компаниясы, технологиясы) сұралса, бекітілген жауап қайтарады және жауаптағы провайдер атаулары тазартылады;
 - AI қателесуі мүмкін — бетте деректерді тексеру туралы ескерту бар.
 
-AI қосу үшін `DEEPSEEK_API_KEY` немесе `OPENROUTER_API_KEY` қажет. Кілт болмаса, қалған сайт жұмыс істей береді, тек AI бөлімі «қазір қолжетімсіз» деп жауап береді.
+AI қосу үшін `AI_BASE_URL` (кастомный провайдер), `DEEPSEEK_API_KEY` немесе `OPENROUTER_API_KEY` қажет. Кілт болмаса, қалған сайт жұмыс істей береді, тек AI бөлімі «қазір қолжетімсіз» деп жауап береді.
+
+### Кастомный AI провайдері (OpenAI-үйлесімді)
+
+`backend/.env` файлына үш мән жазып, серверді қайта іске қосу жеткілікті:
+
+```dotenv
+AI_BASE_URL=https://api.deploy.com/api/v1
+AI_API_KEY=DEPLOY_API_KEY
+AI_MODEL=my-model
+```
+
+- `AI_BASE_URL` — тек префикс; сервер өзі `/chat/completions` жалғайды. Толық жолды да жазуға болады.
+- `AI_MODEL` — модель атауы; үтірмен бірнешеуін берсеңіз, олар кезекпен қолданылады.
+- `AI_API_KEY` — міндетті емес: Ollama/LM Studio сияқты жергілікті серверлер кілтсіз жұмыс істейді.
+- `AI_PROVIDER_NAME` — әкімші панелінде көрінетін атауы (әдепкі `Custom`).
+- `AI_STREAM=false` — провайдер ағынды (SSE) жауапты қолдамаса.
+
+Кастомный провайдер тізімде **бірінші** тұрады: ол қате қайтарса ғана DeepSeek → OpenRouter fallback-қа көшеді. Бұл кез келген OpenAI-үйлесімді сервиспен жұмыс істейді (`/v1/chat/completions`, `Authorization: Bearer …`).
 
 ---
 
@@ -213,7 +231,7 @@ AI қосу үшін `DEEPSEEK_API_KEY` немесе `OPENROUTER_API_KEY` қаж
 | Бэкенд | Node.js 20+, кірістірілген `node:http` сервері (Express қолданылмайды) |
 | Дерекқор | Neon PostgreSQL (`pg`), `app_state` кестесінде JSONB |
 | Аутентификация | Google Identity Services + `google-auth-library`, scrypt пароль хэші, HMAC-қолтаңбалы cookie |
-| AI | DeepSeek және OpenRouter API, ағынды жауап |
+| AI | Кез келген OpenAI-үйлесімді API (кастомный), DeepSeek және OpenRouter, ағынды жауап |
 | PWA | Web App Manifest, Service Worker, офлайн беті |
 | Деплой | Render Web Service + Neon PostgreSQL, HTTPS домен |
 | Сыртқы ресурстар | Google Fonts (Noto Serif / Noto Sans), YouTube, Wikimedia портреттері |
@@ -292,7 +310,7 @@ flowchart LR
 - **Node.js 20** немесе одан жаңа нұсқа;
 - **npm**;
 - Google Cloud Console жобасы (кіру үшін);
-- қаласаңыз Neon PostgreSQL дерекқоры және AI провайдерінің кілті.
+- қаласаңыз Neon PostgreSQL дерекқоры және AI провайдерінің кілті (немесе өз OpenAI-үйлесімді `AI_BASE_URL`).
 
 ### 2. Тәуелділіктерді орнату
 
@@ -359,6 +377,11 @@ npm start
 | `ADMIN_EMAILS` | жоқ | — | Әкімші Gmail мекенжайлары, үтірмен бөлінеді |
 | `COOKIE_SECURE` | жоқ | `true` | HTTPS cookie; жергілікті HTTP үшін `false` |
 | `TRUST_PROXY` | жоқ | `true` | `X-Forwarded-For` арқылы нақты IP алу (Render/Cloudflare үшін) |
+| `AI_BASE_URL` | жоқ | — | Кастомный AI провайдерінің мекенжайы (`https://api.deploy.com/api/v1`); сервер өзі `/chat/completions` жалғайды |
+| `AI_API_KEY` | жоқ | — | Кастомный провайдер кілті; бос болса `Authorization` тақырыбы жіберілмейді |
+| `AI_MODEL` | жоқ | — | Кастомный провайдер моделі, үтірмен бірнешеуін беруге болады |
+| `AI_PROVIDER_NAME` | жоқ | `Custom` | Кастомный провайдердің әкімші панеліндегі атауы |
+| `AI_STREAM` | жоқ | `true` | Ағынды (SSE) жауап; провайдер қолдамаса `false` |
 | `DEEPSEEK_API_KEY` | жоқ | — | Негізгі AI провайдерінің кілті |
 | `DEEPSEEK_MODEL` | жоқ | `deepseek-chat` | Бірнеше модельді үтірмен беруге болады |
 | `OPENROUTER_API_KEY` | жоқ | — | Қосалқы AI провайдерінің кілті |
@@ -548,7 +571,7 @@ COOKIE_SECURE=true
 NODE_ENV=production
 ```
 
-AI үшін қосымша `DEEPSEEK_API_KEY` немесе `OPENROUTER_API_KEY` қосыңыз.
+AI үшін қосымша `AI_BASE_URL` + `AI_MODEL` (+ қажет болса `AI_API_KEY`) немесе `DEEPSEEK_API_KEY` / `OPENROUTER_API_KEY` қосыңыз.
 
 6. Деплойдан кейін тексеріңіз:
 

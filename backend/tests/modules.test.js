@@ -243,6 +243,41 @@ describe('Орта айнымалыларын тексеру', () => {
     assert.equal(report.ok, true);
     assert.ok(report.warnings.some(item => item.includes('COOKIE_SECURE')));
   });
+
+  test('AI_BASE_URL + AI_MODEL дұрыс болса ескерту жоқ', () => {
+    const report = validateEnv({ ...full, AI_BASE_URL: 'https://api.deploy.com/api/v1', AI_MODEL: 'my-model' }, { production: true });
+    assert.equal(report.ok, true);
+    assert.equal(report.warnings.some(item => item.includes('AI')), false);
+  });
+
+  test('AI_BASE_URL ғана болса AI_MODEL ескертуі шығады', () => {
+    const report = validateEnv({ ...full, AI_BASE_URL: 'https://api.deploy.com/api/v1' }, { production: true });
+    assert.equal(report.ok, true);
+    assert.ok(report.warnings.includes('AI_MODEL'));
+  });
+
+  test('AI_MODEL ғана болса AI_BASE_URL ескертуі шығады', () => {
+    const report = validateEnv({ ...full, AI_MODEL: 'my-model' }, { production: true });
+    assert.equal(report.ok, true);
+    assert.ok(report.warnings.includes('AI_BASE_URL'));
+  });
+
+  test('AI_BASE_URL схемасыз болса қате', () => {
+    const report = validateEnv({ ...full, AI_BASE_URL: 'api.deploy.com/api/v1', AI_MODEL: 'm' }, { production: true });
+    assert.equal(report.ok, false);
+    assert.ok(report.invalid.some(item => item.key === 'AI_BASE_URL'));
+  });
+
+  test('ешбір AI провайдері болмаса ескерту', () => {
+    const report = validateEnv(full, { production: true });
+    assert.ok(report.warnings.some(item => item.includes('AI провайдері жоқ')));
+  });
+
+  test('AI кілттері хабарламаға түспейді', () => {
+    const secret = 'sk-very-secret-value-1234567890';
+    const report = validateEnv({ ...full, AI_BASE_URL: 'https://api.deploy.com/v1', AI_MODEL: 'm', AI_API_KEY: secret }, { production: true });
+    assert.equal(JSON.stringify(report).includes(secret), false);
+  });
 });
 
 describe('Қауіпсіздік middleware', () => {

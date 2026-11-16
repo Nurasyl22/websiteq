@@ -5,6 +5,7 @@ import { startServer, makeClient, hashPasswordForTest } from './helpers.js';
 import { tokenize, buildIndex, buildDocuments, search, buildContext, extractSnippet } from '../src/services/rag-service.js';
 import * as aiCache from '../src/services/ai-cache.js';
 import { moderate, offTopic, sanitizeAnswer, BLOCK_MESSAGE } from '../src/services/moderation.js';
+import { resolveCustomProviders, customChatUrl, providerHeaders, providerList } from '../ai-service.js';
 
 const blankProgress = () => ({
   xp: 0, runs: 0, best: 0, streak: 0, lastActiveDate: '', dailyXpDate: '', dailyXp: 0,
@@ -154,6 +155,100 @@ describe('Фаза 6.6: модерация', () => {
     const cleaned = sanitizeAnswer('Бұл жауапты DeepSeek және OpenAI жасады');
     assert.equal(/deepseek|openai/i.test(cleaned), false);
     assert.ok(cleaned.includes('Шешен AI'));
+  });
+});
+
+describe('Кастомный (OpenAI-үйлесімді) провайдер', () => {
+  test('customChatUrl префикске /chat/completions жалғайды', () => {
+    assert.equal(customChatUrl('https://api.deploy.com/api/v1'), 'https://api.deploy.com/api/v1/chat/completions');
+    // Соңғы қиғаш сызықтар алынып тасталады.
+    assert.equal(customChatUrl('https://api.deploy.com/api/v1///'), 'https://api.deploy.com/api/v1/chat/completions');
+    // Толық жол қайталанбайды.
+    assert.equal(customChatUrl('https://api.deploy.com/api/v1/chat/completions'), 'https://api.deploy.com/api/v1/chat/completions');
+    // Схемасыз немесе бос мекенжай қабылданбайды.
+    assert.equal(customChatUrl('api.deploy.com/api/v1'), '');
+    assert.equal(customChatUrl(''), '');
+    assert.equal(customChatUrl('ftp://x'), '');
+  });
+
+  test('AI_BASE_URL + AI_MODEL провайдер жасайды', () => {
+    const list = resolveCustomProviders({
+      AI_BASE_URL: 'https://api.deploy.com/api/v1',
+      AI_API_KEY: 'DEPLOY_API_KEY',
+      AI_MODEL: 'my-model'
+    });
+    assert.equal(list.length, 1);
+    assert.equal(list[0].name, 'Custom');
+    assert.equal(list[0].url, 'https://api.deploy.com/api/v1/chat/completions');
+    assert.equal(list[0].key, 'DEPLOY_API_KEY');
+    assert.equal(list[0].model, 'my-model');
+    assert.equal(list[0].kind, 'openai');
+  });
+
+  test('модельді үтірмен беруге болады (fallback тізбегі)', () => {
+    const list = resolveCustomProviders({
+      AI_BASE_URL: 'https://api.example.com/v1',
+      AI_MODEL: 'big-model, small-model'
+    });
+    assert.deepEqual(list.map(item => item.model), ['big-model', 'small-model']);
+  });
+
+  test('кілтсіз провайдер рұқсат етіледі (жергілікті сервер)', () => {
+    const list = resolveCustomProviders({
+      AI_BASE_URL: 'http://localhost:11434/v1',
+      AI_MODEL: 'llama3'
+    });
+    assert.equal(list.length, 1);
+    assert.equal(list[0].key, '');
+    const headers = providerHeaders(list[0]);
+    assert.equal(headers.Authorization, undefined, 'кілт жоқ болса Authorization жіберілмеуі керек');
+    assert.equal(headers['Content-Type'], 'application/json');
+  });
+
+  test('кілт бар болса Authorization жіберіледі', () => {
+    const headers = providerHeaders({ name: 'Custom', key: 'secret-token' });
+    assert.equal(headers.Authorization, 'Bearer secret-token');
+  });
+
+  test('модель немесе base URL жоқ болса провайдер қосылмайды', () => {
+    assert.deepEqual(resolveCustomProviders({ AI_BASE_URL: 'https://api.example.com/v1' }), []);
+    assert.deepEqual(resolveCustomProviders({ AI_MODEL: 'my-model' }), []);
+    assert.deepEqual(resolveCustomProviders({}), []);
+  });
+
+  test('AI_PROVIDER_NAME атауды өзгертеді', () => {
+    const list = resolveCustomProviders({
+      AI_BASE_URL: 'https://api.example.com/v1',
+      AI_MODEL: 'm',
+      AI_PROVIDER_NAME: 'Deploy AI'
+    });
+    assert.equal(list[0].name, 'Deploy AI');
+  });
+
+  test('AI_STREAM=false ағынды өшіреді', () => {
+    const base = { AI_BASE_URL: 'https://api.example.com/v1', AI_MODEL: 'm' };
+    assert.equal(resolveCustomProviders(base)[0].stream, true);
+    assert.equal(resolveCustomProviders({ ...base, AI_STREAM: 'false' })[0].stream, false);
+    assert.equal(resolveCustomProviders({ ...base, AI_STREAM: 'off' })[0].stream, false);
+  });
+
+  test('кастомный провайдер тізімде бірінші тұрады', () => {
+    const list = providerList({
+      AI_BASE_URL: 'https://api.deploy.com/api/v1',
+      AI_MODEL: 'my-model',
+      DEEPSEEK_API_KEY: 'deep-key',
+      OPENROUTER_API_KEY: 'or-key'
+    });
+    assert.deepEqual(list.map(item => item.name), ['Custom', 'DeepSeek', 'OpenRouter']);
+  });
+
+  test('кастомный провайдер жоқ болса DeepSeek бірінші', () => {
+    const list = providerList({ DEEPSEEK_API_KEY: 'deep-key', OPENROUTER_API_KEY: 'or-key' });
+    assert.deepEqual(list.map(item => item.name), ['DeepSeek', 'OpenRouter']);
+  });
+
+  test('ешбір провайдер жоқ болса тізім бос', () => {
+    assert.deepEqual(providerList({}), []);
   });
 });
 

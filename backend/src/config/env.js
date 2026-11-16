@@ -108,6 +108,25 @@ export function validateEnv(env = process.env, { production = false } = {}) {
     }
   }
 
+  // ── AI провайдерлері ──
+  // Кастомный (OpenAI-үйлесімді) провайдер: AI_BASE_URL мен AI_MODEL бірге
+  // берілуі керек. Тек біреуі болса, провайдер үнсіз іске қосылмайды —
+  // сол себепті бұл жағдай ескерту ретінде көрсетіледі.
+  const hasBase = has('AI_BASE_URL');
+  const hasModel = has('AI_MODEL');
+  if (hasBase !== hasModel) {
+    warnings.push(hasBase ? 'AI_MODEL' : 'AI_BASE_URL');
+  }
+  if (hasBase) {
+    const base = String(env.AI_BASE_URL).trim();
+    if (!/^https?:\/\//i.test(base)) {
+      invalid.push({ key: 'AI_BASE_URL', reason: 'http:// немесе https:// болуы керек' });
+    }
+  }
+  if (!hasBase && !has('DEEPSEEK_API_KEY') && !has('OPENROUTER_API_KEY')) {
+    warnings.push('AI провайдері жоқ (AI_BASE_URL, DEEPSEEK_API_KEY немесе OPENROUTER_API_KEY)');
+  }
+
   // HTTPS сайтында Secure жоқ cookie браузерде қабылданбауы мүмкін.
   if (production && env.COOKIE_SECURE !== undefined && String(env.COOKIE_SECURE).toLowerCase() === 'false') {
     warnings.push('COOKIE_SECURE=false (өндірісте true болуы керек)');
