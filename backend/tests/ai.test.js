@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { startServer, makeClient, hashPasswordForTest } from './helpers.js';
 import { tokenize, buildIndex, buildDocuments, search, buildContext, extractSnippet } from '../src/services/rag-service.js';
 import * as aiCache from '../src/services/ai-cache.js';
+import { findFaqAnswer, normalizeFaqQuestion, FAQ_COUNT } from '../src/services/ai-faq.js';
 import { moderate, offTopic, sanitizeAnswer, BLOCK_MESSAGE } from '../src/services/moderation.js';
 import { resolveCustomProviders, customChatUrl, providerHeaders, providerList } from '../ai-service.js';
 
@@ -118,6 +119,21 @@ describe('Фаза 6.4: AI кэш', () => {
     aiCache.clearCache();
     for (let i = 0; i < aiCache.MAX_ENTRIES + 20; i++) aiCache.set(`сұрақ нөмірі ${i}`, 'chat', 'low', `жауап ${i}`);
     assert.ok(aiCache.cacheSize() <= aiCache.MAX_ENTRIES, `кэш өлшемі: ${aiCache.cacheSize()}`);
+  });
+});
+
+describe('AI жиі қойылатын сұрақтар', () => {
+  test('тіркелген сұрақтарға дайын жауап табады', () => {
+    assert.match(findFaqAnswer('Үш би кімдер?'), /Төле би, Қазыбек би және Әйтеке би/);
+    assert.match(findFaqAnswer('Пікірталасқа қалай дайындалу керек'), /тезисіңді|тақырып/i);
+    assert.ok(FAQ_COUNT >= 10);
+  });
+
+  test('тыныс белгілері мен артық бос орынға қарамайды, бірақ жуық сәйкестік жасамайды', () => {
+    assert.equal(normalizeFaqQuestion('  Үш   би кімдер?! '), 'үш би кімдер');
+    assert.equal(findFaqAnswer('Үш би кімдер?!'), findFaqAnswer('Үш би кімдер'));
+    assert.equal(findFaqAnswer('Маған өзімнің пікірталас тақырыбыма көмектес'), null);
+    assert.equal(findFaqAnswer('Төле би туралы жеке сұрағым бар'), null);
   });
 });
 
@@ -278,6 +294,16 @@ describe('Фаза 6: API тесттері', () => {
     await client.request('/api/auth/login', { method: 'POST', body: { email, password: 'ai-pass-123' } });
     return client;
   };
+
+  test('FAQ сұрағына дайын жауап беріледі (AI шақырылмайды)', async () => {
+    const client = await login('ai@example.com');
+    const { status, data } = await client.request('/api/ai/chat', {
+      method: 'POST', body: { prompt: 'Үш би кімдер?', task: 'chat', effort: 'low' }
+    });
+    assert.equal(status, 200);
+    assert.match(data.answer, /Төле би, Қазыбек би және Әйтеке би/);
+    assert.equal(data.cached, true);
+  });
 
   test('зиянды сұрау бұғатталады (AI шақырылмайды)', async () => {
     const client = await login('ai@example.com');

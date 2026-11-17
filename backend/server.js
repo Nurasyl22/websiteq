@@ -11,6 +11,7 @@ import pg from 'pg';
 import { generateAI, generateAIStream, aiProviderStatus, isAboutSelf, SELF_ANSWER, EFFORT_LEVELS, appendSources } from './ai-service.js';
 import { buildIndex, buildDocuments, buildContext } from './src/services/rag-service.js';
 import * as aiCache from './src/services/ai-cache.js';
+import { findFaqAnswer } from './src/services/ai-faq.js';
 import {
   publicPerson, publicQuote, paginate, applyReferral,
   dailyWord, createFeedback, REFERRAL_XP
@@ -893,6 +894,16 @@ const server = createServer(async (req, res) => {
         res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
         res.write('data: ' + JSON.stringify({ delta: SELF_ANSWER }) + '\n\n');
         res.write('data: ' + JSON.stringify({ done: true, effort }) + '\n\n');
+        return res.end();
+      }
+
+      // FAQ matches use reviewed local answers and do not call the AI provider.
+      const faqAnswer = task === 'chat' && history.length === 0 ? findFaqAnswer(prompt) : null;
+      if (faqAnswer) {
+        if (!stream) return json(res, 200, { answer: faqAnswer, effort, cached: true, sources: [] });
+        res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+        res.write('data: ' + JSON.stringify({ delta: faqAnswer }) + '\n\n');
+        res.write('data: ' + JSON.stringify({ done: true, effort, cached: true }) + '\n\n');
         return res.end();
       }
 
