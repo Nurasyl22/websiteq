@@ -197,11 +197,11 @@
 - бір минутта бір қолданушыға **8 сұрау** шегі;
 - сұрақ ұзындығы **1–5000 таңба**;
 - жауап тереңдігіне қарай чат тарихының соңғы 2–8 хабарламасы еске алынады, тарих аккаунтта сақталады (соңғы 30 чат);
-- негізгі провайдер — **DeepSeek**, қосалқы — **OpenRouter** (`openrouter/free` соңғы fallback);
+- тек `AI_BASE_URL` + `AI_MODEL` арқылы бапталған кастомный AI провайдері қолданылады;
 - модель өзі туралы (атауы, компаниясы, технологиясы) сұралса, бекітілген жауап қайтарады және жауаптағы провайдер атаулары тазартылады;
 - AI қателесуі мүмкін — бетте деректерді тексеру туралы ескерту бар.
 
-AI қосу үшін `AI_BASE_URL` (кастомный провайдер), `DEEPSEEK_API_KEY` немесе `OPENROUTER_API_KEY` қажет. Кілт болмаса, қалған сайт жұмыс істей береді, тек AI бөлімі «қазір қолжетімсіз» деп жауап береді.
+AI қосу үшін `AI_BASE_URL` мен `AI_MODEL` мәндерін енгізіңіз; `AI_API_KEY` осы сервис кілт талап етсе ғана керек. Провайдер бапталмаса, қалған сайт жұмыс істей береді, тек AI бөлімі «қазір қолжетімсіз» деп жауап береді.
 
 ### Кастомный AI провайдері (OpenAI-үйлесімді)
 
@@ -219,7 +219,7 @@ AI_MODEL=my-model
 - `AI_PROVIDER_NAME` — әкімші панелінде көрінетін атауы (әдепкі `Custom`).
 - `AI_STREAM=false` — провайдер ағынды (SSE) жауапты қолдамаса.
 
-Кастомный провайдер тізімде **бірінші** тұрады: ол қате қайтарса ғана DeepSeek → OpenRouter fallback-қа көшеді. Бұл кез келген OpenAI-үйлесімді сервиспен жұмыс істейді (`/v1/chat/completions`, `Authorization: Bearer …`).
+Тек осы провайдер қолданылады, қате болса басқа провайдерге fallback жасалмайды. Бұл кез келген OpenAI-үйлесімді сервиспен жұмыс істейді (`/v1/chat/completions`, `Authorization: Bearer …`).
 
 ---
 
@@ -231,7 +231,7 @@ AI_MODEL=my-model
 | Бэкенд | Node.js 20+, кірістірілген `node:http` сервері (Express қолданылмайды) |
 | Дерекқор | Neon PostgreSQL (`pg`), `app_state` кестесінде JSONB |
 | Аутентификация | Google Identity Services + `google-auth-library`, scrypt пароль хэші, HMAC-қолтаңбалы cookie |
-| AI | Кез келген OpenAI-үйлесімді API (кастомный), DeepSeek және OpenRouter, ағынды жауап |
+| AI | Кез келген OpenAI-үйлесімді API (кастомный), ағынды жауап |
 | PWA | Web App Manifest, Service Worker, офлайн беті |
 | Деплой | Render Web Service + Neon PostgreSQL, HTTPS домен |
 | Сыртқы ресурстар | Google Fonts (Noto Serif / Noto Sans), YouTube, Wikimedia портреттері |
@@ -248,7 +248,7 @@ flowchart LR
     S --> F["frontend/ статикалық файлдар"]
     S --> G["Google Identity<br/>ID token тексеру"]
     S --> P[("Neon PostgreSQL<br/>app_state")]
-    S --> A["DeepSeek / OpenRouter"]
+    S --> A["Кастомный AI API"]
     S -. "DATABASE_URL жоқ болса" .-> J[("backend/data/users.json")]
 ```
 
@@ -382,11 +382,6 @@ npm start
 | `AI_MODEL` | жоқ | — | Кастомный провайдер моделі, үтірмен бірнешеуін беруге болады |
 | `AI_PROVIDER_NAME` | жоқ | `Custom` | Кастомный провайдердің әкімші панеліндегі атауы |
 | `AI_STREAM` | жоқ | `true` | Ағынды (SSE) жауап; провайдер қолдамаса `false` |
-| `DEEPSEEK_API_KEY` | жоқ | — | Негізгі AI провайдерінің кілті |
-| `DEEPSEEK_MODEL` | жоқ | `deepseek-chat` | Бірнеше модельді үтірмен беруге болады |
-| `OPENROUTER_API_KEY` | жоқ | — | Қосалқы AI провайдерінің кілті |
-| `OPENROUTER_MODEL` | жоқ | `openrouter/free` | OpenRouter модельдері, үтірмен бөлінеді |
-| `SITE_URL` | жоқ | `https://zhaik.xyz` | OpenRouter сұрауларындағы сайт мекенжайы |
 | `NODE_ENV` | жоқ | — | Production-да `production` қою ұсынылады |
 
 `DATABASE_URL` Render-де болмаса, сервер әдейі іске қосылмайды және үнсіз файлдық режимге ауыспайды.
@@ -571,7 +566,7 @@ COOKIE_SECURE=true
 NODE_ENV=production
 ```
 
-AI үшін қосымша `AI_BASE_URL` + `AI_MODEL` (+ қажет болса `AI_API_KEY`) немесе `DEEPSEEK_API_KEY` / `OPENROUTER_API_KEY` қосыңыз.
+AI үшін қосымша `AI_BASE_URL` + `AI_MODEL` және қажет болса `AI_API_KEY` қосыңыз.
 
 6. Деплойдан кейін тексеріңіз:
 

@@ -123,8 +123,8 @@ export function validateEnv(env = process.env, { production = false } = {}) {
       invalid.push({ key: 'AI_BASE_URL', reason: 'http:// немесе https:// болуы керек' });
     }
   }
-  if (!hasBase && !has('DEEPSEEK_API_KEY') && !has('OPENROUTER_API_KEY')) {
-    warnings.push('AI провайдері жоқ (AI_BASE_URL, DEEPSEEK_API_KEY немесе OPENROUTER_API_KEY)');
+  if (!hasBase) {
+    warnings.push('AI провайдері жоқ (AI_BASE_URL және AI_MODEL қажет)');
   }
 
   // HTTPS сайтында Secure жоқ cookie браузерде қабылданбауы мүмкін.

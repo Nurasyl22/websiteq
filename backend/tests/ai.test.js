@@ -232,19 +232,19 @@ describe('Кастомный (OpenAI-үйлесімді) провайдер', ()
     assert.equal(resolveCustomProviders({ ...base, AI_STREAM: 'off' })[0].stream, false);
   });
 
-  test('кастомный провайдер тізімде бірінші тұрады', () => {
+  test('тек кастомный провайдер қолданылады, басқа провайдер кілттері еленбейді', () => {
     const list = providerList({
       AI_BASE_URL: 'https://api.deploy.com/api/v1',
       AI_MODEL: 'my-model',
-      DEEPSEEK_API_KEY: 'deep-key',
-      OPENROUTER_API_KEY: 'or-key'
+      DEEPSEEK_API_KEY: 'ignored-deep-key',
+      OPENROUTER_API_KEY: 'ignored-or-key'
     });
-    assert.deepEqual(list.map(item => item.name), ['Custom', 'DeepSeek', 'OpenRouter']);
+    assert.deepEqual(list.map(item => item.name), ['Custom']);
+    assert.deepEqual(list.map(item => item.model), ['my-model']);
   });
 
-  test('кастомный провайдер жоқ болса DeepSeek бірінші', () => {
-    const list = providerList({ DEEPSEEK_API_KEY: 'deep-key', OPENROUTER_API_KEY: 'or-key' });
-    assert.deepEqual(list.map(item => item.name), ['DeepSeek', 'OpenRouter']);
+  test('кастомный провайдер жоқ болса басқа кілттер fallback қоспайды', () => {
+    assert.deepEqual(providerList({ DEEPSEEK_API_KEY: 'ignored', OPENROUTER_API_KEY: 'ignored' }), []);
   });
 
   test('ешбір провайдер жоқ болса тізім бос', () => {

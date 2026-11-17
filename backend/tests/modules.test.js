@@ -268,8 +268,8 @@ describe('Орта айнымалыларын тексеру', () => {
     assert.ok(report.invalid.some(item => item.key === 'AI_BASE_URL'));
   });
 
-  test('ешбір AI провайдері болмаса ескерту', () => {
-    const report = validateEnv(full, { production: true });
+  test('кастомный провайдер жоқ болса ескерту, ескі провайдер кілттері еленбейді', () => {
+    const report = validateEnv({ ...full, DEEPSEEK_API_KEY: 'ignored', OPENROUTER_API_KEY: 'ignored' }, { production: true });
     assert.ok(report.warnings.some(item => item.includes('AI провайдері жоқ')));
   });
 

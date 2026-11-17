@@ -13,8 +13,7 @@ const TASKS = {
   argument: 'Жауапты дәлел құрылымымен жаз. Әр бөлікті дәл осы тегтермен белгіле: <thesis>тезис</thesis>, <evidence>дәлел</evidence>, <conclusion>қорытынды</conclusion>. Басқа мәтін қоспай, тек осы құрылымды бер.'
 };
 
-// Provider: OpenRouter. OPENROUTER_MODEL may hold several models separated by commas;
-// they are tried one after another, and "openrouter/free" is always the last fallback.
+// Тек қана .env арқылы бапталатын кастомный OpenAI-үйлесімді провайдер қолданылады.
 // Effort levels: each one really changes how the request is made (instructions, token budget,
 // temperature, memory depth, provider reasoning effort, timeout, and an optional self-review pass).
 const EFFORTS = {
@@ -84,39 +83,11 @@ export function resolveCustomProviders(env = process.env) {
 }
 
 /**
- * Провайдерлер тізімін кезектілікпен құрады:
- * кастомный (бар болса) → DeepSeek → OpenRouter.
+ * Кастомный OpenAI-үйлесімді провайдерлер тізімін қайтарады.
  * @param {object} env орта айнымалылары (әдепкі: process.env)
  */
 export function providerList(env = process.env) {
-  const list = [];
-
-  // 0. Кастомный OpenAI-үйлесімді провайдер (бірінші болып қолданылады).
-  list.push(...resolveCustomProviders(env));
-
-  // 1. DeepSeek (негізгі провайдер)
-  const deepKey = env.DEEPSEEK_API_KEY;
-  if (deepKey) {
-    const models = String(env.DEEPSEEK_MODEL || 'deepseek-chat')
-      .split(',')
-      .map(model => model.trim())
-      .filter(Boolean);
-    for (const model of models) {
-      list.push({ name: 'DeepSeek', url: 'https://api.deepseek.com/chat/completions', key: deepKey, model, kind: 'openai' });
-    }
-  }
-
-  // 2. OpenRouter (қосалқы)
-  const key = env.OPENROUTER_API_KEY;
-  if (key) {
-    const models = String(env.OPENROUTER_MODEL || '').split(',').map(m => m.trim()).filter(Boolean);
-    if (!models.includes('openrouter/free')) models.push('openrouter/free');
-    for (const model of models) {
-      list.push({ name: 'OpenRouter', url: 'https://openrouter.ai/api/v1/chat/completions', key, model, kind: 'openai' });
-    }
-  }
-
-  return list;
+  return resolveCustomProviders(env);
 }
 
 /**
@@ -128,10 +99,6 @@ export function providerHeaders(provider) {
   const headers = { 'Content-Type': 'application/json' };
   const key = String(provider.key || '').trim();
   if (key) headers.Authorization = `Bearer ${key}`;
-  if (provider.name === 'OpenRouter') {
-    headers['HTTP-Referer'] = process.env.SITE_URL || 'https://zhaik.xyz';
-    headers['X-Title'] = 'Sheshen Soz';
-  }
   return headers;
 }
 
@@ -146,7 +113,7 @@ async function ask(provider, prompt, task, history = [], cfg = EFFORTS.medium, o
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(provider.model)}:generateContent?key=${encodeURIComponent(provider.key)}`;
       response = await fetch(url, { method: 'POST', signal: controller.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: systemContent }] }, contents: [...history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })), { role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: cfg.temperature, maxOutputTokens: cfg.maxTokens } }) });
     } else {
-      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: providerHeaders(provider), body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: systemContent }, ...history, { role: 'user', content: prompt }], temperature: cfg.temperature, max_tokens: cfg.maxTokens, ...(provider.name === 'OpenRouter' ? { reasoning: { effort: cfg.reasoning, exclude: true } } : {}) }) });
+      response = await fetch(provider.url, { method: 'POST', signal: controller.signal, headers: providerHeaders(provider), body: JSON.stringify({ model: provider.model, messages: [{ role: 'system', content: systemContent }, ...history, { role: 'user', content: prompt }], temperature: cfg.temperature, max_tokens: cfg.maxTokens }) });
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(`${provider.name} HTTP ${response.status}: ${data?.error?.message || data?.message || 'сұрау орындалмады'}`);
