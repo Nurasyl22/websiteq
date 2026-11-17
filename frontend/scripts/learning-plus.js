@@ -380,6 +380,11 @@
         dot.classList.toggle('is-active', on);
         dot.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
+      regionsHost.querySelectorAll('[data-region-chip]').forEach(chip => {
+        const on = chip.dataset.regionChip === key;
+        chip.classList.toggle('is-active', on);
+        chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
       paintDetail();
     };
 
@@ -406,6 +411,15 @@
               <image href="images/kazakhstan.svg" x="0" y="0" width="1000" height="546"></image>
               ${dots}
             </svg>
+            ${mapData.unplaced.length ? `
+              <div class="region-map-extra">
+                <p class="region-map-extra-title">Дәуіріне қарай (нақты өңірі көрсетілмеген)</p>
+                <div class="region-map-chips">
+                  ${mapData.unplaced.map(group => `
+                    <button type="button" class="region-map-chip" data-region-chip="unplaced:${esc(group.region)}"
+                            aria-pressed="false">${esc(group.region)} <small>${group.count}</small></button>`).join('')}
+                </div>
+              </div>` : ''}
             <div id="regionMapDetail" class="region-map-detail" aria-live="polite"></div>
           </div>`;
         paintDetail();
@@ -421,6 +435,10 @@
           });
         };
         regionsHost.querySelectorAll('[data-region-key]').forEach(bindPin);
+        regionsHost.querySelectorAll('[data-region-chip]').forEach(chip => {
+          const key = chip.dataset.regionChip;
+          chip.addEventListener('click', () => setActive(activeKey === key ? null : key));
+        });
       })
       .catch(error => { regionsHost.innerHTML = `<p class="fb">${esc(error.message)}</p>`; });
   }
