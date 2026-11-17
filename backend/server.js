@@ -82,6 +82,77 @@ let debateCases = JSON.parse(await readFile(path.join(CONTENT_DIR, 'debate-cases
 let peopleCatalog = JSON.parse(await readFile(path.join(CONTENT_DIR, 'people.json'), 'utf8'));
 let relationsData = JSON.parse(await readFile(path.join(CONTENT_DIR, 'relations.json'), 'utf8'));
 let badgesCatalog = JSON.parse(await readFile(path.join(CONTENT_DIR, 'badges.json'), 'utf8'));
+// «Жинақ» бетінің 40 сөзі — «Сөз авторын тап» ойынының негізгі банкісі.
+// word-games.json ішінде 40 жазба болғанымен, олардың тек 13 сөзі бірегей
+// (3 сөз 10 авторға қайталанып жазылған), сол себепті автор ойыны үшін
+// нақыл сөздер жинағы пайдаланылады — онда 40 сөз де, 40 автор да бірегей.
+const quotesCatalog = JSON.parse(await readFile(path.join(CONTENT_DIR, 'quotes.json'), 'utf8'));
+
+/** Массивті кездейсоқ ретпен араластырады (Fisher–Yates). */
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Ойын сұрақтарының банкісін құрады.
+ *  - author: жинақтағы 40 нақыл сөз (әр сөз бен автор бірегей);
+ *  - continuation: word-games жазбалары, бірдей «басы|соңы» жұптары бір рет қана.
+ * Осылайша бір ойында екі бірдей сөз қайталанбайды.
+ */
+function wordGameBank(type) {
+  if (type === 'author') {
+    return quotesCatalog
+      .filter(quote => quote && quote.id && quote.text && quote.author)
+      .map(quote => ({ id: `quote:${quote.id}`, quote: quote.text, author: quote.author }));
+  }
+  const seen = new Set();
+  return wordGames.filter(item => {
+    if (!item || !item.id) return false;
+    const key = `${item.start}|${item.end}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Ойын сұрағының дұрыс жауабы (серверде ғана есептеледі). */
+function wordGameAnswer(type, questionId) {
+  if (type === 'author') {
+    const quote = quotesCatalog.find(item => `quote:${item.id}` === questionId);
+    return quote ? quote.author : null;
+  }
+  const item = wordGames.find(entry => entry.id === questionId);
+  return item ? item.end : null;
+}
+
+/** Автор ойыны үшін нұсқалар: дұрыс автор + 3 бөгде есім. */
+function authorChoiceOptions(correct) {
+  const pool = [...new Set([
+    ...quotesCatalog.map(quote => quote.author),
+    ...peopleCatalog.map(person => person.name)
+  ])].filter(name => name && name !== correct);
+  return [...shuffle(pool).slice(0, 3), correct];
+}
+
+/**
+ * Қайталау үшін тұрақты нұсқалар тізімі. GET және POST екеуі де осы
+ * функцияны шақырады, сондықтан клиент жіберген индекс серверде дәл сол
+ * тізімнен тексеріледі.
+ */
+function quoteReviewOptions(quote) {
+  const authors = [];
+  const index = quotesCatalog.findIndex(item => item.id === quote.id);
+  for (let step = 1; authors.length < 3 && step <= quotesCatalog.length; step++) {
+    const other = quotesCatalog[(index + step) % quotesCatalog.length];
+    if (other && other.author && other.author !== quote.author && !authors.includes(other.author)) authors.push(other.author);
+  }
+  return [quote.author, ...authors];
+}
 
 // Шешендік жарыс тақырыптары (апталық).
 const CONTEST_TOPICS = [
@@ -1427,10 +1498,13 @@ const server = createServer(async (req, res) => {
         progress.best = Math.max(progress.best || 0, score);
       }
       const completed = [{ id: eventId, kind, title, date: today, score, xp, ...(kind === 'quiz' ? { xpRule: 'correct-answer-5' } : {}) }];
-      // Фаза 3: қате жауаптарды қайталау қатарына қосамыз (1, 3, 7, 14 күн).
+      // Фаза 3: қате жауаптарды бірден қайталау қатарына қосамыз (мерзімі — қазір),
+      // содан кейін 1, 3, 7, 14 күн аралығымен жалғасады.
       if (kind === 'quiz' && quizAnswerMap) {
         for (const questionId of quizQuestionIds) {
-          if (quizAnswerMap.get(questionId) !== gameAnswers[questionId]) addToReview(user, questionId, 'quiz');
+          if (quizAnswerMap.get(questionId) !== gameAnswers[questionId]) {
+            addToReview(user, questionId, 'quiz', new Date(), { force: true });
+          }
         }
       }
       if (kind === 'quiz') delete user.activeQuiz;
@@ -2064,6 +2138,19 @@ ${speechText}
         if (word) {
           return { ...item, kind: 'wordgame', prompt: `«${word.quote}» сөзінің авторы кім?`, options: word.optionsAuthor.map((label, index) => ({ id: String(index), label })) };
         }
+        // «Сөз авторын тап» ойынының сұрағы (жинақтан).
+        const quoteId = String(item.questionId || '').replace(/^quote:/, '');
+        const quote = quotesCatalog.find(entry => entry.id === quoteId);
+        if (quote) {
+          return {
+            ...item,
+            kind: 'quote',
+            prompt: `«${quote.text}» сөзінің авторы кім?`,
+            context: quote.context || '',
+            // Нұсқалар тұрақты тәртіпте: индексті сервер дәл осы тізіммен тексереді.
+            options: quoteReviewOptions(quote).map((label, index) => ({ id: String(index), label }))
+          };
+        }
         return { ...item, kind: 'other', prompt: item.questionId, options: [] };
       });
       return json(res, 200, { items, summary: reviewSummary(user) });
@@ -2089,11 +2176,19 @@ ${speechText}
             const chosen = Number(body.answerId);
             correct = word.optionsAuthor[chosen] === word.author;
           } else {
-            correct = false;
+            // «Сөз авторын тап» ойынының сұрағы — нұсқалар тұрақты тізімнен.
+            const quoteId = String(questionId || '').replace(/^quote:/, '');
+            const quote = quotesCatalog.find(entry => entry.id === quoteId);
+            if (quote) {
+              const options = quoteReviewOptions(quote);
+              correct = options[Number(body.answerId)] === quote.author;
+            } else {
+              correct = false;
+            }
           }
         }
       } else {
-        // Флэшкарта сияқты өзін-өзі бағалайтын жазбалар үшін.
+        // Өзін-өзі бағалайтын жазбалар үшін.
         correct = body.correct === true;
       }
       const result = nextReview(current.step, correct);
@@ -2155,7 +2250,8 @@ ${speechText}
       });
     }
 
-    if (req.method === 'GET' && url.pathname === '/api/auth/word-games') {      const user = getSession(req);
+    if (req.method === 'GET' && url.pathname === '/api/auth/word-games') {
+      const user = getSession(req);
       if (!user) return json(res, 401, { message: 'Ойын бастау үшін жүйеге кіріңіз.' });
       const type = url.searchParams.get('type');
       if (!['author', 'continuation'].includes(type)) return json(res, 400, { message: 'Ойын түрі жарамсыз.' });
@@ -2164,13 +2260,32 @@ ${speechText}
       if (user.progress.done?.[type + ':' + today]) return json(res, 409, { message: 'Бұл ойынды бүгін орындадыңыз. Ертең қайта ойнаңыз.' });
       let challenge = user.activeWordGames?.[type];
       if (!challenge || challenge.date !== today || challenge.expiresAt <= Date.now()) {
-        const pool = [...wordGames].sort(() => Math.random() - 0.5).slice(0, 10);
+        // Банк қайталанбайтын жазбалардан тұрады, сондықтан бір ойында
+        // бір сөз екі рет кездеспейді.
+        const bank = wordGameBank(type);
+        const pool = shuffle(bank).slice(0, Math.min(10, bank.length));
         challenge = { date: today, expiresAt: Date.now() + 30 * 60 * 1000, ids: pool.map(item => item.id) };
         user.activeWordGames ||= {}; user.activeWordGames[type] = challenge; await saveUsers();
       }
-      const byId = new Map(wordGames.map(item => [item.id, item]));
-      const questions = challenge.ids.map(id => { const item = byId.get(id); const correct = type === 'author' ? item.author : item.end; const options = type === 'author' ? item.optionsAuthor : item.optionsEnd; return { id: item.id, prompt: type === 'author' ? '«' + item.quote + '» сөзінің авторын тап.' : '«' + item.start + ' …» сөйлемін жалғастыр.', options: [...options].sort(() => Math.random() - 0.5), correct }; });
-      return json(res, 200, { questions: questions.map(({ correct, ...q }) => q) });
+      const questions = challenge.ids.map(id => {
+        if (type === 'author') {
+          const quote = quotesCatalog.find(item => `quote:${item.id}` === id);
+          if (!quote) return null;
+          return {
+            id,
+            prompt: '«' + quote.text + '» сөзінің авторын тап.',
+            options: shuffle(authorChoiceOptions(quote.author))
+          };
+        }
+        const item = wordGames.find(entry => entry.id === id);
+        if (!item) return null;
+        return {
+          id,
+          prompt: '«' + item.start + ' …» сөйлемін жалғастыр.',
+          options: shuffle([...item.optionsEnd])
+        };
+      }).filter(Boolean);
+      return json(res, 200, { questions });
     }
     if (req.method === 'POST' && url.pathname === '/api/auth/word-games') {
       const user = getSession(req);
@@ -2182,15 +2297,16 @@ ${speechText}
       const challenge = user.activeWordGames?.[type]; if (!challenge || challenge.date !== today || challenge.expiresAt <= Date.now() || body.answers.length !== challenge.ids.length) return json(res, 409, { message: 'Ойынның уақыты аяқталды. Қайта жүктеңіз.' });
       const answers = new Map(); for (const item of body.answers) { if (!item || typeof item.id !== 'string' || typeof item.value !== 'string' || answers.has(item.id)) return json(res, 400, { message: 'Жауаптар жарамсыз.' }); answers.set(item.id, item.value); }
       if (challenge.ids.some(id => !answers.has(id))) return json(res, 400, { message: 'Барлық сұраққа жауап беріңіз.' });
-      const bank = new Map(wordGames.map(item => [item.id, item])); const score = challenge.ids.reduce((total, id) => { const item = bank.get(id); return total + Number(answers.get(id) === (type === 'author' ? item.author : item.end)); }, 0);
+      const score = challenge.ids.reduce((total, id) => total + Number(answers.get(id) === wordGameAnswer(type, id)), 0);
       if (progress.dailyXpDate !== today) { progress.dailyXpDate = today; progress.dailyXp = 0; } progress.dailyXp = Number(progress.dailyXp) || 0;
       const yesterdayDate = new Date(`${today}T00:00:00.000Z`); yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1); const yesterday = yesterdayDate.toISOString().slice(0, 10); if (progress.lastActiveDate !== today) progress.streak = progress.lastActiveDate === yesterday ? (progress.streak || 0) + 1 : 1; progress.lastActiveDate = today;
       const xp = Math.min(score * 5, Math.max(0, 150 - progress.dailyXp)); progress.xp = (Number(progress.xp) || 0) + xp; progress.dailyXp += xp; progress.done[eventId] = today; progress.completed.unshift({ id: eventId, kind: type, title: type === 'author' ? 'Сөз авторын тап' : 'Сөйлемді жалғастыр', date: today, score, xp }); progress.completed = progress.completed.slice(0, 200);
       // Фаза 3: қате жауап берілген сөз ойындарын қайталауға қосамыз.
+      // Мерзім — дәл қазір, сондықтан ойын аяқталған соң бірден
+      // «Бүгінгі қайталау» қатарында көрінеді.
       for (const questionId of challenge.ids) {
-        const item = bank.get(questionId);
-        if (item && answers.get(questionId) !== (type === 'author' ? item.author : item.end)) {
-          addToReview(user, questionId, 'wordgame');
+        if (answers.get(questionId) !== wordGameAnswer(type, questionId)) {
+          addToReview(user, questionId, type === 'author' ? 'quote' : 'wordgame', new Date(), { force: true });
         }
       }
       delete user.activeWordGames[type]; applyWeeklyChallenge(progress, today); await saveUsers(); return json(res, 201, { saved: true, progress, score, xp });

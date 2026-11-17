@@ -15,6 +15,8 @@
 //    }
 // ============================================================================
 
+import { REVIEW_MAX_STEP } from '../config/constants.js';
+
 /** Оқушының оқу күйін қамтамасыз етеді (болмаса құрады). */
 export function ensureLearning(user) {
   user.learning ||= {};
@@ -26,17 +28,26 @@ export function ensureLearning(user) {
 // ── Spaced repetition ──────────────────────────────────────────────────────
 
 /**
- * Қате жауап берілген сұрақты қайталау қатарына қосады.
- * Бар жазба болса — мерзімін жаңартады (қайта қателессе, 1-сатыға түседі).
+ * Сұрақты қайталау қатарына қосады.
+ *
+ * Әдепкіде мерзім — дәл қазір (қате жауап бірден қайталауға шығады).
+ * `options.delayDays` берілсе, мерзім сонша күннен кейінге жылжиды
+ * (дұрыс жауап берілген тапсырма ертеңнен бастап қайталанады).
+ * `options.force` — бұрынғы жазбаның сатысына қарамай қайта жазу
+ * (қате жауап әрқашан бірінші сатыға түседі).
  */
-export function addToReview(user, questionId, source = 'quiz', now = new Date()) {
+export function addToReview(user, questionId, source = 'quiz', now = new Date(), options = {}) {
   const learning = ensureLearning(user);
   const existing = learning.review[questionId];
-  const step = existing ? 0 : 0;
+  const nextStep = Math.max(0, Number(options.step) || 0);
+  // Бұрынғы жазба тереңірек сатыда болса және мәжбүрлеу болмаса — оны кейінге
+  // жылжытпаймыз: дұрыс жауап бұрын қойылған кестені бұзбауы керек.
+  if (existing && !options.force && Number(existing.step) > nextStep) return existing;
+  const delayDays = Math.max(0, Number(options.delayDays) || 0);
   learning.review[questionId] = {
     source,
-    dueAt: new Date(now.getTime() + 86400000).toISOString(),
-    step,
+    dueAt: new Date(now.getTime() + delayDays * 86400000).toISOString(),
+    step: nextStep,
     correctStreak: 0,
     updatedAt: now.toISOString()
   };
@@ -65,8 +76,11 @@ export function recordReviewResult(user, questionId, correct, next, now = new Da
 export function dueReviewItems(user, now = new Date()) {
   const learning = ensureLearning(user);
   return Object.entries(learning.review)
+    // Ескерту: жазба өрісі `step` деп аталады. Бұрын мұнда `intervalStep`
+    // тексерілетін — ол өріс ешқашан жазылмағандықтан, тізім әрқашан бос
+    // қалып, «Бүгінгі қайталау» ешқашан сұрақ көрсетпейтін.
     .map(([questionId, item]) => ({ questionId, ...item }))
-    .filter(item => item.intervalStep < 4 && item.dueAt && new Date(item.dueAt) <= now)
+    .filter(item => Number(item.step ?? 0) < REVIEW_MAX_STEP && item.dueAt && new Date(item.dueAt) <= now)
     .sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt));
 }
 
@@ -76,7 +90,7 @@ export function reviewSummary(user, now = new Date()) {
   const all = Object.values(learning.review);
   return {
     total: all.length,
-    due: all.filter(item => item.step < 4 && item.dueAt && new Date(item.dueAt) <= now).length,
+    due: all.filter(item => Number(item.step ?? 0) < REVIEW_MAX_STEP && item.dueAt && new Date(item.dueAt) <= now).length,
     graduated: 0,
     nextDueAt: all.length
       ? all.map(item => item.dueAt).filter(Boolean).sort()[0] || null
