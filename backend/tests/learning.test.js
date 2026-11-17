@@ -128,11 +128,40 @@ describe('Фаза 3: қайталау (spaced repetition)', () => {
     assert.ok(summary.data.total > 0, `қате жауаптар қатарға түсуі керек (total=${summary.data.total})`);
   });
 
-  test('мерзімі жетпеген сұрақтар due тізімінде жоқ', async () => {
+  test('қате жауап бірден бүгінгі қайталауға шығады', async () => {
     const client = await login();
     const { data } = await client.request('/api/auth/review');
-    assert.equal(data.items.length, 0, 'ертеңге белгіленген сұрақтар бүгін шықпауы керек');
-    assert.ok(data.summary.total > 0);
+    // Бұрын қате жауаптар ертеңге белгіленіп, «Бүгінгі қайталау» бос қалатын.
+    // Енді тапсырма орындалған бойда қате сұрақтар осында көрінуі керек.
+    assert.ok(data.items.length > 0, 'қате жауаптар бүгін қайталауға шығуы керек');
+    assert.ok(data.summary.due > 0, 'қайталау саны бүгін нөлден үлкен болуы керек');
+    for (const item of data.items) {
+      assert.ok(item.prompt, 'сұрақ мәтіні болуы керек');
+      assert.ok(Array.isArray(item.options), 'нұсқалар болуы керек');
+    }
+  });
+
+  test('болашаққа белгіленген сұрақтар due тізімінде жоқ', async () => {
+    const client = await login();
+    // Бір сұраққа дұрыс жауап беріп, оны болашаққа жылжытамыз.
+    const before = await client.request('/api/auth/review');
+    const target = before.data.items[0];
+    assert.ok(target, 'алдымен due сұрақ болуы керек');
+    // Дұрыс жауапты табу: нұсқалардың ішінен сервер тексеретін жауапты сынаймыз.
+    let correctId = null;
+    for (const option of target.options) {
+      const probe = await client.request('/api/auth/review', {
+        method: 'POST', body: { questionId: target.questionId, answerId: String(option.id) }
+      });
+      if (probe.data.correct === true) { correctId = option.id; break; }
+    }
+    assert.ok(correctId !== null, 'дұрыс жауап табылуы керек');
+    const after = await client.request('/api/auth/review');
+    assert.equal(
+      after.data.items.some(item => item.questionId === target.questionId),
+      false,
+      'дұрыс жауаптан кейін сұрақ болашаққа жылжуы керек'
+    );
   });
 
   test('қатарда жоқ сұрақты жаңарту 404', async () => {
@@ -147,75 +176,6 @@ describe('Фаза 3: қайталау (spaced repetition)', () => {
     const client = makeClient(server.base);
     const { status } = await client.request('/api/auth/review/summary');
     assert.equal(status, 401);
-  });
-});
-
-describe('Фаза 3: флэшкарталар', () => {
-  let server;
-  before(async () => {
-    const passwordHash = await hashPasswordForTest('flash-pass-123');
-    server = await startServer({
-      users: {
-        'flash-user': {
-          sub: 'flash-user', email: 'flash@example.com', passwordHash,
-          profile: { name: 'Флэш Оқушы', gender: 'unspecified', birthDate: '2010-01-01' },
-          createdAt: new Date().toISOString(), progress: blankProgress()
-        }
-      }
-    });
-  });
-  after(async () => { await server?.stop(); });
-
-  const login = async () => {
-    const client = makeClient(server.base);
-    await client.request('/api/auth/login', { method: 'POST', body: { email: 'flash@example.com', password: 'flash-pass-123' } });
-    return client;
-  };
-
-  test('карталар тізімі: тұлғалар мен терминдер', async () => {
-    const client = await login();
-    const { status, data } = await client.request('/api/auth/flashcards');
-    assert.equal(status, 200);
-    assert.ok(data.cards.length >= 60, `карта саны: ${data.cards.length}`);
-    assert.ok(data.cards.some(card => card.kind === 'person'));
-    assert.ok(data.cards.some(card => card.kind === 'term'));
-  });
-
-  test('«Білемін» белгісі сақталады', async () => {
-    const client = await login();
-    const { status, data } = await client.request('/api/auth/flashcards', {
-      method: 'POST', body: { cardId: 'person:tole-bi', known: true }
-    });
-    assert.equal(status, 200);
-    assert.equal(data.summary.known, 1);
-    const list = await client.request('/api/auth/flashcards');
-    const card = list.data.cards.find(item => item.id === 'person:tole-bi');
-    assert.equal(card.known, true);
-  });
-
-  test('«Білмеймін» картаны қайталауға қосады', async () => {
-    const client = await login();
-    await client.request('/api/auth/flashcards', {
-      method: 'POST', body: { cardId: 'term:1', known: false }
-    });
-    const summary = await client.request('/api/auth/review/summary');
-    assert.ok(summary.data.total > 0, 'қайталау қатарына қосылуы керек');
-  });
-
-  test('жарамсыз cardId 400', async () => {
-    const client = await login();
-    const { status } = await client.request('/api/auth/flashcards', {
-      method: 'POST', body: { cardId: '', known: true }
-    });
-    assert.equal(status, 400);
-  });
-
-  test('known логикалық емес болса 400', async () => {
-    const client = await login();
-    const { status } = await client.request('/api/auth/flashcards', {
-      method: 'POST', body: { cardId: 'person:tole-bi', known: 'иә' }
-    });
-    assert.equal(status, 400);
   });
 });
 

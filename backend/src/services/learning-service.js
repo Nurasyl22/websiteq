@@ -8,8 +8,7 @@
 //
 //  Әр оқушының оқу күйі user.learning ішінде сақталады:
 //    {
-//      review:      { [questionId]: { source, dueAt, step, streak } },
-//      flashcards:  { [cardId]: { known, seenCount, updatedAt } },
+//      review:      { [questionId]: { source, dueAt, step, correctStreak } },
 //      diagnostic:  { takenAt, answers, topicScores, weakTopics },
 //      duel:        { roomCode, role, score, finishedAt }
 //    }
@@ -21,7 +20,6 @@ import { REVIEW_MAX_STEP } from '../config/constants.js';
 export function ensureLearning(user) {
   user.learning ||= {};
   user.learning.review ||= {};
-  user.learning.flashcards ||= {};
   return user.learning;
 }
 
@@ -95,33 +93,6 @@ export function reviewSummary(user, now = new Date()) {
     nextDueAt: all.length
       ? all.map(item => item.dueAt).filter(Boolean).sort()[0] || null
       : null
-  };
-}
-
-// ── Флэшкарталар ───────────────────────────────────────────────────────────
-
-/** «Білемін / білмеймін» белгісін жазады. */
-export function markFlashcard(user, cardId, known, now = new Date()) {
-  const learning = ensureLearning(user);
-  const previous = learning.flashcards[cardId] || { seenCount: 0 };
-  learning.flashcards[cardId] = {
-    known: Boolean(known),
-    seenCount: (Number(previous.seenCount) || 0) + 1,
-    updatedAt: now.toISOString()
-  };
-  // «Білмеймін» деген карта қайталау жүйесіне де түседі.
-  if (!known) addToReview(user, `card:${cardId}`, 'flashcard', now);
-  return learning.flashcards[cardId];
-}
-
-/** Флэшкарта статистикасы. */
-export function flashcardSummary(user) {
-  const learning = ensureLearning(user);
-  const all = Object.values(learning.flashcards);
-  return {
-    total: all.length,
-    known: all.filter(card => card.known).length,
-    unknown: all.filter(card => !card.known).length
   };
 }
 
@@ -227,4 +198,63 @@ export function buildRegions(people) {
   return [...regions.entries()]
     .map(([region, list]) => ({ region, count: list.length, people: list.sort((a, b) => a.name.localeCompare(b.name, 'kk')) }))
     .sort((a, b) => b.count - a.count);
+}
+
+// ── Қазақстан картасы: өңірлер бойынша топтау ─────────────────────────────
+//  Координаталар frontend/images/kazakhstan.svg көрінісінде (viewBox 0 0 1000 546).
+//  Әр аймақ «Қазақстанның қай жері» екенін білдіреді; people.json ішіндегі
+//  `region` мәтіндері осы аймақтарға сәйкестендіріледі.
+export const REGION_ZONES = [
+  { key: 'west', title: 'Орал · Атырау', x: 110, y: 300, regions: ['Батыс Қазақстан'] },
+  { key: 'bokei', title: 'Бөкей Ордасы', x: 165, y: 326, regions: ['Бөкей Ордасы'] },
+  { key: 'aktobe', title: 'Ақтөбе', x: 245, y: 300, regions: [] },
+  { key: 'torgai', title: 'Торғай', x: 350, y: 240, regions: ['Торғай өңірі'] },
+  { key: 'kostanay', title: 'Қостанай', x: 420, y: 175, regions: ['Қостанай өңірі'] },
+  { key: 'north', title: 'Солтүстік Қазақстан', x: 520, y: 120, regions: ['Солтүстік Қазақстан'] },
+  { key: 'kokshetau', title: 'Көкшетау', x: 520, y: 185, regions: ['Көкшетау өңірі'] },
+  { key: 'arka', title: 'Ақмола · Арқа', x: 560, y: 235, regions: ['Ақмола өңірі', 'Арқа'] },
+  { key: 'pavlodar', title: 'Павлодар · Баянауыл', x: 700, y: 195, regions: ['Павлодар өңірі', 'Баянауыл өңірі'] },
+  { key: 'east', title: 'Шығыс Қазақстан', x: 790, y: 270, regions: [] },
+  { key: 'center', title: 'Орталық · Орта жүз', x: 610, y: 290, regions: ['Орта жүз', 'Орта жүз, Абылай хан заманы'] },
+  { key: 'zhetisu', title: 'Жетісу', x: 750, y: 360, regions: ['Жетісу'] },
+  { key: 'alatau', title: 'Алатау · Ұлы жүз', x: 690, y: 430, regions: ['Алатау бөктері', 'Ұлы жүз'] },
+  { key: 'syr', title: 'Сыр бойы', x: 355, y: 375, regions: ['Сыр бойы'] },
+  { key: 'south', title: 'Оңтүстік · Кіші жүз', x: 472, y: 454, regions: ['Кіші жүз', 'Кіші жүз, Есім хан заманы'] },
+  { key: 'taraz', title: 'Тараз', x: 560, y: 430, regions: [] }
+];
+
+/**
+ * Тұлғаларды карта аймақтарына топтайды.
+ * Географиялық емес (дәуірге байланысты) жазбалар — `unplaced` ішінде,
+ * себебі оларды картадағы нақты нүктеге қою дұрыс болмас еді.
+ */
+export function buildRegionMap(people) {
+  const byRegion = new Map();
+  for (const person of Array.isArray(people) ? people : []) {
+    const region = String(person.region || 'Белгісіз').trim() || 'Белгісіз';
+    if (!byRegion.has(region)) byRegion.set(region, []);
+    byRegion.get(region).push({ slug: person.slug, name: person.name, years: person.years || '', role: person.role || '', region });
+  }
+  const claimed = new Set();
+  const zones = REGION_ZONES.map(zone => {
+    const people_ = [];
+    for (const region of zone.regions) {
+      claimed.add(region);
+      people_.push(...(byRegion.get(region) || []));
+    }
+    return {
+      key: zone.key,
+      title: zone.title,
+      x: zone.x,
+      y: zone.y,
+      count: people_.length,
+      regions: zone.regions.filter(region => byRegion.has(region)),
+      people: people_.sort((a, b) => a.name.localeCompare(b.name, 'kk'))
+    };
+  });
+  const unplaced = [...byRegion.entries()]
+    .filter(([region]) => !claimed.has(region))
+    .map(([region, list]) => ({ region, count: list.length, people: list.sort((a, b) => a.name.localeCompare(b.name, 'kk')) }))
+    .sort((a, b) => b.count - a.count);
+  return { zones, unplaced };
 }

@@ -12,7 +12,7 @@
 // ============================================================================
 
 export const ROLES = ['student', 'teacher', 'admin'];
-export const ASSIGNMENT_KINDS = ['quiz', 'person', 'debate', 'flashcards'];
+export const ASSIGNMENT_KINDS = ['quiz', 'person', 'debate'];
 
 /** Қолданушы рөлі (әкімші email тізіміне сәйкес келсе — admin). */
 export function roleOf(user, adminEmails) {

@@ -21,8 +21,8 @@ import { HttpError, text, integer, oneOf, id as validateId, email as validateEma
 import { log, errorInfo, appendAudit, readAudit, captureException, initSentry } from './logger.js';
 import {
   ensureLearning, addToReview, recordReviewResult, dueReviewItems, reviewSummary,
-  markFlashcard, flashcardSummary, analyzeDiagnostic, saveDiagnostic, recommendations,
-  buildGraph, buildTimeline, buildRegions
+  analyzeDiagnostic, saveDiagnostic, recommendations,
+  buildGraph, buildTimeline, buildRegions, buildRegionMap
 } from './src/services/learning-service.js';
 import { nextReview } from './src/services/review-service.js';
 import { awardBadges, badgeStatus } from './src/services/badge-service.js';
@@ -165,8 +165,8 @@ const CONTEST_TOPICS = [
   'Тәуекел мен парасат: жастық шақта қалай шешім қабылдау керек?'
 ];
 
-// Флэшкарталар үшін негізгі шешендік терминдер (жұп: алды / арты).
-const FLASHCARD_TERMS = [
+// Шешендік терминдер (глоссарий және RAG индексі үшін).
+const GLOSSARY_TERMS = [
   ['Шешендік', 'Ойды дәл, әсерлі және көркем жеткізу өнері.'],
   ['Би', 'Дау-жанжалды әділ шешетін, ел басқаруға қатысатын тұлға.'],
   ['Жырау', 'Толғау айтып, ханға ақыл-кеңес беретін ақын-жыршы.'],
@@ -192,7 +192,7 @@ const ragIndex = buildIndex(buildDocuments({
   people: peopleCatalog,
   cases: debateCases,
   quotes: [],
-  glossary: FLASHCARD_TERMS.map(([term, definition]) => ({ term, definition }))
+  glossary: GLOSSARY_TERMS.map(([term, definition]) => ({ term, definition }))
 }));
 function buildDiagnosticQuestions() {
   return [
@@ -2071,7 +2071,8 @@ ${speechText}
       return json(res, 200, { groups: buildTimeline(peopleCatalog) });
     }
     if (req.method === 'GET' && url.pathname === '/api/people/regions') {
-      return json(res, 200, { regions: buildRegions(peopleCatalog) });
+      // `map` — интерактивті Қазақстан картасы үшін: өңір нүктелері мен тұлғалар.
+      return json(res, 200, { regions: buildRegions(peopleCatalog), map: buildRegionMap(peopleCatalog) });
     }
     if (url.pathname.startsWith('/api/people/')) {
       const slug = decodeURIComponent(url.pathname.slice('/api/people/'.length)).replace(/\/+$/, '');
@@ -2084,40 +2085,6 @@ ${speechText}
         return { slug: otherSlug, name: other?.name || otherSlug, type: edge.type, note: edge.note };
       });
       return json(res, 200, { person, relations: edges });
-    }
-
-    // ── Флэшкарталар (тұлғалар мен терминдер) ────────────────────────────
-    if (req.method === 'GET' && url.pathname === '/api/auth/flashcards') {
-      const user = getSession(req);
-      if (!user) return json(res, 401, { message: 'Флэшкарталар үшін жүйеге кіріңіз.' });
-      const state = ensureLearning(user).flashcards;
-      // Карталар: 50 тұлға + негізгі терминдер.
-      const cards = [
-        ...peopleCatalog.map(person => ({
-          id: `person:${person.slug}`,
-          kind: 'person',
-          front: person.name,
-          back: `${person.role}. ${person.years}. ${person.region}`,
-          slug: person.slug
-        })),
-        ...FLASHCARD_TERMS.map((term, index) => ({
-          id: `term:${index + 1}`,
-          kind: 'term',
-          front: term[0],
-          back: term[1]
-        }))
-      ].map(card => ({ ...card, known: Boolean(state[card.id]?.known), seen: Boolean(state[card.id]) }));
-      return json(res, 200, { cards, summary: flashcardSummary(user) });
-    }
-    if (req.method === 'POST' && url.pathname === '/api/auth/flashcards') {
-      const user = getSession(req);
-      if (!user) return json(res, 401, { message: 'Флэшкарталар үшін жүйеге кіріңіз.' });
-      const body = await readBody(req);
-      const cardId = validateId(body.cardId, { field: 'cardId', max: 80 });
-      if (typeof body.known !== 'boolean') return fail(res, 400, 'known логикалық мән болуы керек.', { code: 'type', field: 'known' });
-      markFlashcard(user, cardId, body.known);
-      await saveUsers();
-      return json(res, 200, { saved: true, summary: flashcardSummary(user) });
     }
 
     // ── Қайталау (spaced repetition) ─────────────────────────────────────

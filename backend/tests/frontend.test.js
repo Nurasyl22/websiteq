@@ -121,7 +121,7 @@ describe('Навигация: барлық беттерден жаңа бетт�
 
   // Басты мәзірге сыймайтын, бірақ «Оқу» мәзірінен қолжетімді болуы тиіс беттер.
   const IN_MORE_MENU = [
-    'review.html', 'flashcards.html', 'graph.html', 'diagnostic.html',
+    'review.html', 'graph.html', 'diagnostic.html',
     'league.html', 'duel.html', 'contest.html', 'badges.html', 'dau.html',
     'classroom.html', 'assignments.html', 'invite.html', 'feedback.html'
   ];

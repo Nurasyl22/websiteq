@@ -205,7 +205,6 @@
       title: { kk: 'Оқу', ru: 'Учёба', en: 'Study' },
       items: [
         { href: 'review.html', icon: '🔁', label: { kk: 'Қайталау', ru: 'Повторение', en: 'Review' } },
-        { href: 'flashcards.html', icon: '🃏', label: { kk: 'Флэшкарталар', ru: 'Флешкарты', en: 'Flashcards' } },
         { href: 'graph.html', icon: '🕸️', label: { kk: 'Байланыс графы', ru: 'Граф связей', en: 'Graph' } },
         { href: 'diagnostic.html', icon: '🧭', label: { kk: 'Диагностика', ru: 'Диагностика', en: 'Diagnostic' } }
       ]

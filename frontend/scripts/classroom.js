@@ -8,9 +8,9 @@
     if (!response.ok) throw new Error(data.message || 'Сервер қатесі.');
     return data;
   };
-  const KIND_LABELS = { quiz: 'Квиз', person: 'Тұлға оқу', debate: 'Дау кейсі', flashcards: 'Флэшкарталар' };
+  const KIND_LABELS = { quiz: 'Квиз', person: 'Тұлға оқу', debate: 'Дау кейсі' };
   const STATUS_LABELS = { pending: 'Орындалмаған', in_progress: 'Орындалып жатыр', done: 'Орындалды' };
-  const KIND_PAGES = { quiz: 'oyin.html', person: 'tulga.html', debate: 'dau.html', flashcards: 'flashcards.html' };
+  const KIND_PAGES = { quiz: 'oyin.html', person: 'tulga.html', debate: 'dau.html' };
 
   // ── Мұғалім кабинеті ──────────────────────────────────────────────────
   const classForm = $('classForm');

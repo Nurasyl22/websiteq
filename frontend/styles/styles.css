@@ -391,7 +391,8 @@ footer a{color:var(--surface-ink)}
 
 
 /* Мәзір сілтемелері тар экранда да қақтығыспауы үшін */
-#siteNav .lk-links{overflow:hidden}
+#siteNav .lk-links{overflow:visible;min-width:0}
+#siteNav .lk-links>a{min-width:0;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:1399px){
   #siteNav .progress-nav-button,
   #siteNav .profile-nav-button{position:relative;width:40px;height:40px;padding:0;justify-content:center;border-radius:50%}

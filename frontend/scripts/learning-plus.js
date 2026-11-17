@@ -1,10 +1,9 @@
 /* Фаза 3: оқу функцияларының фронтенд логикасы.
    - Бүгін қайталайтын сұрақ саны (басты бет картасы)
    - «Саған ұсыныс» блогы (диагностика нәтижесі)
-   - Флэшкарталар (білемін / білмеймін)
    - Қайталау беті (spaced repetition)
    - Байланыс графы (SVG, сыртқы кітапханасыз)
-   - Уақыт сызығы және өңірлер картасы
+   - Уақыт сызығы және Қазақстан картасы (өңірлер бойынша)
    - Аудио: Web Speech параметрлері (жылдамдық, қайта ойнату)
 */
 (() => {
@@ -120,73 +119,7 @@
       .catch(error => { diagnosticHost.innerHTML = `<p class="fb">${esc(error.message)}</p>`; });
   }
 
-  // ── 4. Флэшкарталар ───────────────────────────────────────────────────
-  const flashHost = $('flashcardHost');
-  if (flashHost) {
-    let cards = [];
-    let position = 0;
-    let flipped = false;
-    const counter = $('flashcardCounter');
-    const progressEl = $('flashcardProgress');
-
-    const paintCard = () => {
-      if (!cards.length) { flashHost.innerHTML = '<p class="fb">Карта табылмады.</p>'; return; }
-      if (position >= cards.length) {
-        flashHost.innerHTML = '<div class="flashcard-done"><h2>Барлық карта қаралды!</h2><p>Қайталауға жіберілген карталар «Қайталау» бөлімінде шығады.</p><a class="btn" href="review.html">Қайталауға өту →</a></div>';
-        if (counter) counter.textContent = `${cards.length} / ${cards.length}`;
-        return;
-      }
-      const card = cards[position];
-      if (counter) counter.textContent = `${position + 1} / ${cards.length}`;
-      if (progressEl) progressEl.style.width = `${Math.round(position / cards.length * 100)}%`;
-      flashHost.innerHTML = `
-        <div class="flashcard ${flipped ? 'is-flipped' : ''}" data-card>
-          <span class="flashcard-kind">${card.kind === 'person' ? 'Тұлға' : 'Термин'}</span>
-          <p class="flashcard-front">${esc(card.front)}</p>
-          ${flipped ? `<p class="flashcard-back">${esc(card.back)}</p>` : '<p class="flashcard-hint">Жауабын көру үшін бас</p>'}
-        </div>
-        <div class="flashcard-actions">
-          ${flipped
-            ? `<button class="flashcard-btn is-unknown" type="button" data-answer="false">Білмеймін</button>
-               <button class="flashcard-btn is-known" type="button" data-answer="true">Білемін</button>`
-            : '<button class="btn" type="button" data-flip>Аудару</button>'}
-        </div>`;
-      flashHost.querySelector('[data-card]')?.addEventListener('click', () => { flipped = !flipped; paintCard(); });
-      flashHost.querySelector('[data-flip]')?.addEventListener('click', () => { flipped = !flipped; paintCard(); });
-      flashHost.querySelectorAll('[data-answer]').forEach(button => {
-        button.addEventListener('click', async () => {
-          const known = button.dataset.answer === 'true';
-          try {
-            await api('/api/auth/flashcards', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cardId: card.id, known }) });
-          } catch { /* сақталмаса да жалғастырамыз */ }
-          position += 1;
-          flipped = false;
-          paintCard();
-        });
-      });
-    };
-
-    const filterBox = $('flashcardFilter');
-    const loadCards = () => {
-      api('/api/auth/flashcards')
-        .then(data => {
-          cards = data.cards || [];
-          const filter = filterBox?.value || 'all';
-          if (filter === 'unknown') cards = cards.filter(card => !card.known);
-          if (filter === 'new') cards = cards.filter(card => !card.seen);
-          position = 0;
-          flipped = false;
-          paintCard();
-          const summary = $('flashcardSummary');
-          if (summary) summary.textContent = `Білемін: ${data.summary.known} · Білмеймін: ${data.summary.unknown}`;
-        })
-        .catch(error => { flashHost.innerHTML = `<p class="fb">${esc(error.message)}</p>`; });
-    };
-    filterBox?.addEventListener('change', loadCards);
-    loadCards();
-  }
-
-  // ── 5. Қайталау беті ──────────────────────────────────────────────────
+  // ── 4. Қайталау беті ──────────────────────────────────────────────────
   const reviewHost = $('reviewHost');
   if (reviewHost) {
     let items = [];
@@ -208,14 +141,19 @@
       const options = item.options?.length
         ? item.options.map(option => `<button class="opt" type="button" data-review-option="${esc(option.id)}">${esc(option.label)}</button>`).join('')
         : '<p class="fb">Бұл сұрақтың нұсқалары табылмады. «Білдім» немесе «Білмедім» таңдаңыз.</p>';
+      // Нұсқалары бар сұрақта өзін-өзі бағалау батырмалары көрсетілмейді:
+      // әйтпесе дұрыс жауапты білмей-ақ «Білдім» деп белгілеуге болады.
+      const fallback = item.options?.length
+        ? ''
+        : `<div class="review-fallback">
+          <button class="btn o" type="button" data-review-self="true">Білдім ✓</button>
+          <button class="btn o" type="button" data-review-self="false">Білмедім ✗</button>
+        </div>`;
       reviewHost.innerHTML = `
         <p class="q">${esc(item.prompt)}</p>
         ${item.context ? `<p class="ctx">${esc(item.context)}</p>` : ''}
         <div class="review-options">${options}</div>
-        <div class="review-fallback">
-          <button class="btn o" type="button" data-review-self="true">Білдім ✓</button>
-          <button class="btn o" type="button" data-review-self="false">Білмедім ✗</button>
-        </div>
+        ${fallback}
         <p class="fb" id="reviewFeedback" role="status" aria-live="polite"></p>`;
       const feedback = $('reviewFeedback');
       const submit = async correct => {
@@ -287,7 +225,7 @@
       .catch(error => { reviewHost.innerHTML = `<p class="fb">${esc(error.message)}</p><a class="btn" href="login.html">Кіру бетіне →</a>`; });
   }
 
-  // ── 6. Байланыс графы (SVG, сыртқы кітапханасыз) ─────────────────────
+  // ── 5. Байланыс графы (SVG, сыртқы кітапханасыз) ─────────────────────
   const graphHost = $('relationsGraph');
   if (graphHost) {
     let graph = { nodes: [], edges: [] };
@@ -377,7 +315,7 @@
       .catch(error => { graphHost.innerHTML = `<p class="fb">${esc(error.message)}</p>`; });
   }
 
-  // ── 7. Уақыт сызығы және өңірлер ─────────────────────────────────────
+  // ── 6. Уақыт сызығы және өңірлер ─────────────────────────────────────
   const timelineHost = $('peopleTimeline');
   if (timelineHost) {
     api('/api/people/timeline')
@@ -393,20 +331,101 @@
       .catch(error => { timelineHost.innerHTML = `<p class="fb">${esc(error.message)}</p>`; });
   }
 
+  // ── 6. Қазақстан картасы: өңірді басып, сол жерде өмір сүрген тұлғаларды көру ──
   const regionsHost = $('peopleRegions');
   if (regionsHost) {
+    let mapData = null;
+    let activeKey = null;
+
+    const personLinks = list => list.map(person => `
+      <li>
+        <a href="tulgalar/${esc(person.slug)}/index.html">
+          <strong>${esc(person.name)}</strong>
+          <small>${esc(person.years)}</small>
+          ${person.role ? `<span>${esc(person.role)}</span>` : ''}
+        </a>
+      </li>`).join('');
+
+    const paintDetail = () => {
+      const detail = $('regionMapDetail');
+      if (!detail) return;
+      if (!activeKey) {
+        detail.innerHTML = '<p class="region-map-hint">Картадағы нүктені басып, сол өңірде өмір сүрген тұлғаларды көріңіз.</p>';
+        return;
+      }
+      const zone = mapData?.zones?.find(item => item.key === activeKey);
+      const extra = mapData?.unplaced?.find(item => `unplaced:${item.region}` === activeKey);
+      if (zone) {
+        detail.innerHTML = `
+          <h3 class="region-map-title">${esc(zone.title)} <small>${zone.count} тұлға</small></h3>
+          ${zone.regions.length ? `<p class="region-map-regions">${zone.regions.map(esc).join(' · ')}</p>` : ''}
+          ${zone.people.length
+            ? `<ul class="region-map-people">${personLinks(zone.people)}</ul>`
+            : '<p class="fb">Бұл өңірге әзірге тұлға тіркелмеген.</p>'}`;
+        return;
+      }
+      if (extra) {
+        detail.innerHTML = `
+          <h3 class="region-map-title">${esc(extra.region)} <small>${extra.count} тұлға</small></h3>
+          <ul class="region-map-people">${personLinks(extra.people)}</ul>`;
+        return;
+      }
+      detail.innerHTML = '<p class="fb">Ақпарат табылмады.</p>';
+    };
+
+    const setActive = key => {
+      activeKey = key;
+      regionsHost.querySelectorAll('[data-region-key]').forEach(dot => {
+        const on = dot.dataset.regionKey === key;
+        dot.classList.toggle('is-active', on);
+        dot.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      paintDetail();
+    };
+
     api('/api/people/regions')
       .then(data => {
-        regionsHost.innerHTML = (data.regions || []).map(group => `
-          <article class="region-group">
-            <h3>${esc(group.region)} <small>${group.count}</small></h3>
-            <ul>${group.people.map(person => `<li><a href="tulgalar/${esc(person.slug)}/index.html">${esc(person.name)}</a> <small>${esc(person.years)}</small></li>`).join('')}</ul>
-          </article>`).join('');
+        mapData = data.map || { zones: [], unplaced: [] };
+        const maxCount = Math.max(1, ...mapData.zones.map(zone => zone.count));
+        const dots = mapData.zones.map(zone => {
+          // Нүкте мөлшері тұлға санына байланысты: көбірек болса — үлкенірек.
+          const radius = 9 + Math.round((zone.count / maxCount) * 9);
+          return `<g class="region-pin ${zone.count ? '' : 'is-empty'}" data-region-key="${esc(zone.key)}"
+              tabindex="0" role="button" aria-pressed="false"
+              aria-label="${esc(zone.title)}: ${zone.count} тұлға">
+            <circle cx="${zone.x}" cy="${zone.y}" r="${radius + 8}" class="region-pin-hit"></circle>
+            <circle cx="${zone.x}" cy="${zone.y}" r="${radius}" class="region-pin-dot"></circle>
+            <text x="${zone.x}" y="${zone.y + 4}" text-anchor="middle" class="region-pin-count">${zone.count || ''}</text>
+            <text x="${zone.x}" y="${zone.y + radius + 15}" text-anchor="middle" class="region-pin-label">${esc(zone.title)}</text>
+          </g>`;
+        }).join('');
+        regionsHost.innerHTML = `
+          <div class="region-map-wrap">
+            <svg class="region-map-svg" viewBox="0 0 1000 546" role="group"
+                 aria-label="Қазақстан картасы: өңірді таңдап, тұлғаларды көріңіз">
+              <image href="images/kazakhstan.svg" x="0" y="0" width="1000" height="546"></image>
+              ${dots}
+            </svg>
+            <div id="regionMapDetail" class="region-map-detail" aria-live="polite"></div>
+          </div>`;
+        paintDetail();
+
+        const bindPin = pin => {
+          const key = pin.dataset.regionKey;
+          pin.addEventListener('click', () => setActive(activeKey === key ? null : key));
+          pin.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              setActive(activeKey === key ? null : key);
+            }
+          });
+        };
+        regionsHost.querySelectorAll('[data-region-key]').forEach(bindPin);
       })
       .catch(error => { regionsHost.innerHTML = `<p class="fb">${esc(error.message)}</p>`; });
   }
 
-  // ── 8. Аудио: Web Speech параметрлері ────────────────────────────────
+  // ── 7. Аудио: Web Speech параметрлері ────────────────────────────────
   const speechPanel = $('speechControls');
   if (speechPanel) {
     const rateInput = $('speechRate');
