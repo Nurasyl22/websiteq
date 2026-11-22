@@ -733,11 +733,15 @@ function failedLogin(ip) {
 
 const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.webmanifest', '.txt']);
 
-// Тұлға профильдері (frontend/tulgalar/<slug>/index.html) кірусіз ашылады.
-// Себебі: олар таза оқу контенті, іздеу жүйесі мен әлеуметтік сілтемелер үшін
-// индекстелуі керек (sitemap.xml осы беттерді жариялайды), жеке дерек жоқ.
-// Қалған барлық HTML бет кіруді талап етеді.
-const PUBLIC_HTML = new Set(['/login.html', '/offline.html']);
+// Ашық беттер: кіру қажет емес. Себебі: олар таза оқу контенті, іздеу жүйесі мен
+// әлеуметтік сілтемелер үшін индекстелуі керек (sitemap.xml осы беттерді жариялайды),
+// жеке дерек жоқ — жеке бөлімдер клиент жақта ғана толтырылады.
+// Қалған барлық HTML бет (ойын, үлгерім, профиль т.б.) кіруді талап етеді.
+const PUBLIC_HTML = new Set([
+  '/login.html', '/offline.html',
+  '/index.html', '/ne.html', '/tarih.html', '/turler.html',
+  '/tulga.html', '/jinak.html', '/derek.html'
+]);
 const PUBLIC_HTML_PREFIX = '/tulgalar/';
 function isPublicHtml(lower) {
   return PUBLIC_HTML.has(lower) || (lower.startsWith(PUBLIC_HTML_PREFIX) && lower.endsWith('/index.html'));
