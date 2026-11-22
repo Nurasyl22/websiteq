@@ -93,7 +93,7 @@ html[data-motion="reduce"] .skeleton::after{animation:none;background:none}
 
 /* ── Басты беттегі бір басты әрекет (Фаза 7.1) ────────────────────────── */
 .primary-action{display:grid;gap:10px;justify-items:start;margin:22px 0 8px;padding:clamp(18px,3vw,26px);border:1px solid color-mix(in srgb,var(--gold) 45%,var(--ln));border-radius:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--gold) 13%,var(--sf)),var(--sf))}
-.primary-action h1{margin:0;color:var(--ink);font:700 clamp(23px,3.6vw,32px) 'Noto Serif',Georgia,serif;letter-spacing:-.02em}
+.primary-action h1,.primary-action h2{margin:0;color:var(--ink);font:700 clamp(23px,3.6vw,32px) 'Noto Serif',Georgia,serif;letter-spacing:-.02em}
 .primary-action p{margin:0;max-width:60ch;color:var(--mut);font-size:14px;line-height:1.7}
 .primary-action .btn{margin:4px 0 0;padding:13px 26px;font-size:15.5px}
 

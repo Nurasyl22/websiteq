@@ -85,22 +85,35 @@ describe('Фаза 7.6: SEO', () => {
     // Тұлға беттері болуы керек.
     assert.ok(xml.includes('/tulgalar/tole-bi/index.html'));
     const count = (xml.match(/<url>/g) || []).length;
-    assert.equal(count, 50, `тұлға беттері саны: ${count}`);
+    // 50 тұлға беті + ашық мазмұндық беттер.
+    assert.ok(count >= 55, `беттер саны: ${count}`);
+    // Басты бет canonical жолмен '/'.
+    assert.ok(xml.includes('<loc>https://zhaik.xyz/</loc>'), 'басты бет / түрінде тұруы керек');
     // Кіру қажет беттер болмауы керек.
-    for (const forbidden of ['/index.html', '/oyin.html', '/login.html', '/admin.html', '/ai.html']) {
+    for (const forbidden of ['/index.html', '/progress.html', '/login.html', '/admin.html', '/profile.html', '/review.html']) {
       assert.equal(xml.includes(`<loc>https://zhaik.xyz${forbidden}</loc>`), false, `${forbidden} sitemap-та болмауы керек`);
+    }
+    // Ашық мазмұндық беттер бар болуы керек.
+    for (const expected of ['ne.html', 'tarih.html', 'turler.html', 'tulga.html', 'jinak.html', 'derek.html']) {
+      assert.ok(xml.includes(`<loc>https://zhaik.xyz/${expected}</loc>`), `${expected} sitemap-та болуы керек`);
     }
   });
 
   test('тұлға беттерінде schema.org/Person JSON-LD бар', async () => {
     const pages = await publicPages();
-    assert.ok(pages.length >= 50);
+    const personPages = pages.filter(p => p.path.startsWith('tulgalar/'));
+    assert.ok(personPages.length >= 50);
     let withLd = 0;
-    for (const page of pages) {
+    for (const page of personPages) {
       const html = await readFile(path.join(FRONTEND, page.path), 'utf8');
       if (html.includes('application/ld+json') && html.includes('"@type":"Person"')) withLd += 1;
     }
-    assert.equal(withLd, pages.length, `JSON-LD бар беттер: ${withLd} / ${pages.length}`);
+    assert.equal(withLd, personPages.length, `JSON-LD бар беттер: ${withLd} / ${personPages.length}`);
+    // Ашық мазмұндық беттерде JSON-LD бар (Person болмауы мүмкін).
+    for (const rel of ['ne.html', 'tarih.html', 'turler.html', 'tulga.html', 'jinak.html', 'derek.html', 'index.html']) {
+      const html = await readFile(path.join(FRONTEND, rel), 'utf8');
+      assert.ok(html.includes('application/ld+json'), `${rel}: JSON-LD жоқ`);
+    }
   });
 
   test('тұлға беттерінде Open Graph суреті бар', async () => {

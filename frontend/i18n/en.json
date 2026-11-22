@@ -1,6 +1,6 @@
 {
     "common":  {
-                   "loading":  "Loading…",
+                   "loading":  "LoadingвЂ¦",
                    "retry":  "Retry",
                    "close":  "Close",
                    "cancel":  "Cancel",
@@ -89,7 +89,7 @@
                  "join":  "Join with code",
                  "start":  "Start",
                  "copy":  "Copy code",
-                 "waiting":  "Waiting for an opponent…",
+                 "waiting":  "Waiting for an opponentвЂ¦",
                  "finished":  "Duel finished"
              },
     "league":  {
@@ -104,7 +104,7 @@
                },
     "contest":  {
                     "title":  "One-minute speech",
-                    "lead":  "Choose a topic and write 120–3000 characters. AI will grade it.",
+                    "lead":  "Choose a topic and write 120вЂ“3000 characters. AI will grade it.",
                     "submit":  "Grade with AI",
                     "score":  "Score",
                     "top":  "Top this week"
@@ -125,7 +125,7 @@
                 },
     "ai":  {
                "title":  "Sheshen AI",
-               "placeholder":  "Write to Sheshen AI…",
+               "placeholder":  "Write to Sheshen AIвЂ¦",
                "send":  "Send",
                "mic":  "Voice input",
                "report":  "Report an error",
@@ -139,6 +139,12 @@
                              "argument":  "Argument structure"
                          }
            },
+    "notfound":  {
+                        "title":  "Page not found — 404",
+                        "lead":  "The page you are looking for does not exist or has moved. Find the material on the home page or in the figures list.",
+                        "home":  "Go to home page",
+                        "figures":  "Figures list"
+                    },
     "profile":  {
                     "title":  "My profile",
                     "dangerTitle":  "Danger zone",
@@ -147,8 +153,8 @@
                     "deleteDialogTitle":  "Delete account",
                     "deleteDialogLead":  "This action cannot be undone. Fill in the field below to continue.",
                     "deleteDialogWarn":  "All your data will be permanently deleted.",
-                    "deleteConfirmLabel":  "Type \u003cb\u003eЖОЮ\u003c/b\u003e to confirm",
-                    "deleteConfirmHint":  "In capital letters, in Kazakh: ЖОЮ",
+                    "deleteConfirmLabel":  "Type \u003cb\u003eР–РћР®\u003c/b\u003e to confirm",
+                    "deleteConfirmHint":  "In capital letters, in Kazakh: Р–РћР®",
                     "deletePasswordLabel":  "Enter your password",
                     "deleteGoogleNote":  "You can also confirm with your Google account instead of a password.",
                     "deleteConfirm":  "Delete permanently"

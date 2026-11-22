@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /login.html
+Disallow: /offline.html
 Disallow: /api/
 
 Sitemap: https://zhaik.xyz/sitemap.xml

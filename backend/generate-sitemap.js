@@ -16,12 +16,10 @@ const SITE = process.env.SITE_URL || 'https://zhaik.xyz';
 
 // Жарияланбайтын беттер (кіру қажет, ішкі).
 const EXCLUDE = new Set(['login.html', 'admin.html', 'offline.html']);
-// Кіру қажет беттер — тұлға беттерінен басқасы.
-const REQUIRES_AUTH = new Set([
+// Google индекстеуіне ашық, мазмұндық беттер.
+const PUBLIC_PAGES = new Set([
   'index.html', 'ne.html', 'tarih.html', 'turler.html', 'tulga.html', 'jinak.html',
-  'oyin.html', 'derek.html', 'ai.html', 'progress.html', 'profile.html', 'dau.html',
-  'review.html', 'flashcards.html', 'diagnostic.html', 'graph.html', 'duel.html',
-  'league.html', 'badges.html', 'contest.html', 'classroom.html', 'assignments.html'
+  'derek.html', 'oyin.html', 'ai.html', 'dau.html'
 ]);
 
 async function walk(dir) {
@@ -45,12 +43,12 @@ export async function publicPages() {
   for (const file of files) {
     const rel = path.relative(FRONTEND, file).replace(/\\/g, '/');
     if (EXCLUDE.has(rel)) continue;
-    if (REQUIRES_AUTH.has(rel)) continue;
-    // Тұлға беттері — жария (Фаза 1 өзгерісі).
+    // Тұлға беттері — жария; қалғандарынан тек ашық мазмұндық беттер алынады.
     const isPersonPage = rel.startsWith('tulgalar/') && rel.endsWith('/index.html');
-    if (!isPersonPage) continue;
+    if (!isPersonPage && !PUBLIC_PAGES.has(rel)) continue;
     const info = await stat(file);
-    pages.push({ path: rel, lastmod: info.mtime.toISOString().slice(0, 10), priority: '0.7' });
+    const isRoot = rel === 'index.html';
+    pages.push({ path: rel, lastmod: info.mtime.toISOString().slice(0, 10), priority: isRoot ? '1.0' : '0.8' });
   }
   // Тұлғаларды аты бойынша реттейміз (тұрақты нәтиже).
   return pages.sort((a, b) => a.path.localeCompare(b.path));
@@ -59,9 +57,11 @@ export async function publicPages() {
 export async function buildSitemap() {
   const pages = await publicPages();
   const head = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
-  const body = pages.map(page =>
-    `  <url><loc>${SITE}/${page.path}</loc><lastmod>${page.lastmod}</lastmod><priority>${page.priority}</priority></url>`
-  ).join('\n');
+  const body = pages.map(page => {
+    // Басты бет үшін canonical жол — '/'
+    const loc = page.path === 'index.html' ? `${SITE}/` : `${SITE}/${page.path}`;
+    return `  <url><loc>${loc}</loc><lastmod>${page.lastmod}</lastmod><priority>${page.priority}</priority></url>`;
+  }).join('\n');
   return `${head}\n${body}\n</urlset>\n`;
 }
 
