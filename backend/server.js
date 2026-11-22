@@ -740,7 +740,8 @@ const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.webmani
 const PUBLIC_HTML = new Set([
   '/login.html', '/offline.html',
   '/index.html', '/ne.html', '/tarih.html', '/turler.html',
-  '/tulga.html', '/jinak.html', '/derek.html'
+  '/tulga.html', '/jinak.html', '/derek.html',
+  '/oyin.html', '/ai.html', '/dau.html'
 ]);
 const PUBLIC_HTML_PREFIX = '/tulgalar/';
 function isPublicHtml(lower) {

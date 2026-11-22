@@ -242,7 +242,7 @@ describe('Жария беттер (SEO)', () => {
   test('ашық мазмұндық беттер кірместен ашылады', async () => {
     const client = makeClient(server.base);
     // SEO: басты бет пен мазмұндық беттер қонаққа да ашық — Google индекстей алады.
-    for (const page of ['/', '/index.html', '/ne.html', '/tarih.html', '/turler.html', '/tulga.html', '/jinak.html', '/derek.html']) {
+    for (const page of ['/', '/index.html', '/ne.html', '/tarih.html', '/turler.html', '/tulga.html', '/jinak.html', '/derek.html', '/oyin.html', '/ai.html', '/dau.html']) {
       const response = await client.request(page, { raw: true });
       assert.equal(response.status, 200, `${page} кірместен ашылуы керек`);
     }
@@ -250,7 +250,7 @@ describe('Жария беттер (SEO)', () => {
 
   test('жабық беттер кірместен login-ге бағыттайды', async () => {
     const client = makeClient(server.base);
-    for (const page of ['/progress.html', '/profile.html', '/oyin.html']) {
+    for (const page of ['/progress.html', '/profile.html']) {
       const response = await client.request(page, { raw: true });
       assert.equal(response.status, 302, `${page} әлі кіруді талап етеді`);
       assert.equal(response.headers.get('location'), '/login.html');
